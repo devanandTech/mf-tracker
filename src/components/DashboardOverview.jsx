@@ -5,19 +5,8 @@ import PortfolioChart from './PortfolioChart.jsx';
 import BrokerPortfolioChart from './BrokerPortfolioChart.jsx';
 import AccountMultiSelect from './AccountMultiSelect.jsx';
 import {
-  TrendingUp,
-  AlertTriangle,
-  Landmark,
-  PiggyBank,
-  ShieldCheck,
-  Building2,
   ChevronRight,
   Filter,
-  Layers,
-  ArrowUpRight,
-  Clock,
-  Sparkles,
-  PieChart,
   ShieldAlert
 } from 'lucide-react';
 

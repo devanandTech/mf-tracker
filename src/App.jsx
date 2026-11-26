@@ -17,11 +17,6 @@ import {
   PlusCircle,
   CheckCircle2,
   ExternalLink,
-  ChevronRight,
-  LineChart,
-  Filter,
-  X,
-  Sparkles,
   Star,
   ListOrdered
 } from 'lucide-react';
@@ -30,7 +25,6 @@ function DashboardContent() {
   const {
     activeTab,
     holdings,
-    summary,
     selectedSchemeCode,
     setSelectedSchemeCode,
     toastMessage

@@ -4,28 +4,19 @@ import { findNAVForDate, formatDate, formatSyncTime } from '../utils/dateUtils.j
 import {
   Star,
   Search,
-  PlusCircle,
   Trash2,
-  TrendingUp,
-  TrendingDown,
-  Loader2,
-  LineChart,
   RefreshCw,
-  Sparkles,
-  Calendar,
-  ExternalLink
+  Calendar
 } from 'lucide-react';
 
 export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
   const {
     watchlist,
-    addToWatchlist,
     removeFromWatchlist,
     schemeDetailsMap,
     lastSyncedAt,
     isSyncing,
-    syncLiveData,
-    showToast
+    syncLiveData
   } = usePortfolio();
 
   const lastSyncedLabel = formatSyncTime(lastSyncedAt);
