@@ -15,6 +15,7 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
     removeFromWatchlist,
     schemeDetailsMap,
     lastSyncedAt,
+    loadingDetails,
     isSyncing,
     syncLiveData
   } = usePortfolio();
@@ -212,7 +213,9 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
                         )}
                       </>
                     ) : (
-                      <span className="text-[10px] text-slate-500 italic">Loading...</span>
+                      <span className="text-[10px] text-slate-500 italic">
+                        {loadingDetails || isSyncing ? 'Loading...' : 'NAV N/A'}
+                      </span>
                     )}
                   </div>
                 </div>

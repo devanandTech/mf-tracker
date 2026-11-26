@@ -385,7 +385,7 @@ export default function TransactionModal({ isOpen, onClose, initialSchemeName = 
           <div className="flex items-center gap-2 min-w-0">
             <PlusCircle className={`w-5 h-5 flex-shrink-0 ${isSell ? 'text-rose-400' : 'text-emerald-400'}`} />
             <h3 className="text-base sm:text-lg font-bold text-white truncate">
-              {editTxData ? 'Edit Transaction' : isSell ? 'Redeem Mutual Fund Units' : 'Add Mutual Fund Transaction'}
+              {editTxData ? 'Edit Transaction' : isSell ? 'Redeem Units' : 'Add Transaction'}
             </h3>
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
