@@ -2,18 +2,13 @@ import React, { useState } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import ExcelExportModal from './ExcelExportModal.jsx';
 import {
-  Settings,
   Building2,
-  PlusCircle,
+  Plus,
   Edit3,
   Trash2,
   Database,
   Download,
   Upload,
-  RefreshCw,
-  AlertTriangle,
-  ShieldCheck,
-  CheckCircle2,
   FileSpreadsheet
 } from 'lucide-react';
 
@@ -79,147 +74,145 @@ export default function SettingsMasters() {
   };
 
   return (
-    <div className="space-y-6">
-      
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-purple-950/40 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+    <div className="space-y-3 sm:space-y-4">
+
+      {/* 1. Compact Groww-Style Header + Quick Exports */}
+      <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30">
-              System Control
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-            Settings & Master Data Management
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Manage Portfolio Accounts, IndexedDB local storage, backups & system preferences
+          <h2 className="text-sm sm:text-base font-bold text-white">Settings &amp; Accounts</h2>
+          <p className="text-[11px] text-[#8B94A5] mt-0.5">
+            Manage broker accounts, local IndexedDB data, and backups
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setIsExcelModalOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-2xl text-xs font-bold active-press"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-[#00D09C]/12 hover:bg-[#00D09C]/20 border border-[#00D09C]/30 text-[#00D09C] rounded-xl text-xs font-bold active-press"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
-            <span>Excel (.CSV) Report</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Excel (.CSV)</span>
           </button>
 
           <button
             onClick={exportData}
-            className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-2xl text-xs font-bold active-press"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-slate-200 rounded-xl text-xs font-bold active-press"
           >
-            <Download className="w-4 h-4 text-emerald-400" />
-            <span>Export Backup</span>
+            <Download className="w-3.5 h-3.5 text-[#00D09C]" />
+            <span>Backup JSON</span>
           </button>
         </div>
       </div>
 
-      {/* Account Masters Section */}
-      <div className="mobile-card-glass rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-        <div className="border-b border-slate-800 pb-3">
-          <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-            <Building2 className="w-5 h-5 text-purple-400" /> Master Portfolio Accounts ({accounts.length})
+      {/* 2. Master Portfolio Accounts */}
+      <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#00D09C]" />
+            Portfolio Accounts <span className="text-xs font-mono text-[#8B94A5]">({accounts.length})</span>
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Configure brokers, demat accounts, and banks to filter investments across all tabs
-          </p>
         </div>
 
-        {/* Add Account Form */}
-        <form onSubmit={handleAddAccount} className="bg-slate-900/90 border border-slate-800 p-4 rounded-2xl space-y-3">
-          <h4 className="font-bold text-slate-200 text-xs flex items-center gap-1.5">
-            <PlusCircle className="w-4 h-4 text-emerald-400" /> Add New Master Account
-          </h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input
-              type="text"
-              required
-              placeholder="Account Name (e.g. Zerodha Coin, HDFC Savings)"
-              value={newAccName}
-              onChange={(e) => setNewAccName(e.target.value)}
-              className="px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
-            />
-            <input
-              type="text"
-              placeholder="Broker / Bank (e.g. Zerodha, Groww, HDFC)"
-              value={newAccBroker}
-              onChange={(e) => setNewAccBroker(e.target.value)}
-              className="px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
-            />
-          </div>
+        {/* Inline Add Account Row */}
+        <form onSubmit={handleAddAccount} className="p-3 border-b border-white/[0.07] bg-white/[0.02] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <input
+            type="text"
+            required
+            placeholder="Account name (e.g. Zerodha Coin)"
+            value={newAccName}
+            onChange={(e) => setNewAccName(e.target.value)}
+            className="flex-1 px-3 py-1.5 bg-[#0F1115] border border-white/10 rounded-xl text-xs text-slate-100 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
+          />
+          <input
+            type="text"
+            placeholder="Broker / Bank (optional)"
+            value={newAccBroker}
+            onChange={(e) => setNewAccBroker(e.target.value)}
+            className="sm:w-44 px-3 py-1.5 bg-[#0F1115] border border-white/10 rounded-xl text-xs text-slate-100 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
+          />
           <button
             type="submit"
-            className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl active-press text-xs"
+            className="px-3.5 py-1.5 bg-[#00D09C] hover:bg-[#00b88a] text-[#042F2E] font-extrabold rounded-xl active-press text-xs flex items-center justify-center gap-1 flex-shrink-0"
           >
-            + Create Master Account
+            <Plus className="w-3.5 h-3.5" />
+            <span>Add</span>
           </button>
         </form>
 
-        {/* Accounts List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Hairline-Divided Accounts List */}
+        <div className="divide-y divide-white/[0.07]">
           {accounts.map(acc => (
-            <div key={acc.id} className="bg-slate-900/80 border border-slate-800 p-4 rounded-2xl flex items-center justify-between gap-3">
+            <div key={acc.id} className="px-3.5 py-2.5 flex items-center justify-between gap-3 hover:bg-white/[0.02] transition-colors">
               {editingId === acc.id ? (
-                <div className="flex-1 space-y-2">
+                <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                   <input
                     type="text"
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white"
+                    className="flex-1 px-3 py-1.5 bg-[#0F1115] border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-[#00D09C]"
                   />
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Broker"
-                      value={editBroker}
-                      onChange={(e) => setEditBroker(e.target.value)}
-                      className="flex-1 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-slate-300"
-                    />
+                  <input
+                    type="text"
+                    placeholder="Broker"
+                    value={editBroker}
+                    onChange={(e) => setEditBroker(e.target.value)}
+                    className="sm:w-40 px-3 py-1.5 bg-[#0F1115] border border-white/10 rounded-lg text-xs text-slate-300 focus:outline-none focus:border-[#00D09C]"
+                  />
+                  <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => handleSaveEdit(acc.id)}
-                      className="px-3 py-1 bg-emerald-500 text-slate-950 font-bold rounded-lg text-xs"
+                      className="px-3 py-1.5 bg-[#00D09C] text-[#042F2E] font-bold rounded-lg text-xs"
                     >
                       Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className="px-2.5 py-1.5 bg-white/[0.06] text-slate-300 rounded-lg text-xs"
+                    >
+                      Cancel
                     </button>
                   </div>
                 </div>
               ) : (
                 <>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-slate-100 text-sm">{acc.name}</span>
-                      {acc.isDefault && (
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
-                          System Default
-                        </span>
-                      )}
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-white/[0.07] text-[#00D09C] flex items-center justify-center text-xs font-extrabold flex-shrink-0">
+                      {(acc.name || 'A').slice(0, 2).toUpperCase()}
                     </div>
-                    <span className="text-[11px] text-slate-400 block font-mono">Broker/Bank: {acc.broker || 'Custom'}</span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-slate-100 text-[13px] truncate">{acc.name}</span>
+                        {acc.isDefault && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-[#00D09C]/12 text-[#00D09C]">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] text-[#8B94A5] block truncate">{acc.broker || 'Custom'}</span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1">
-                    {acc.id !== 'acc_all' && (
-                      <>
+                  {acc.id !== 'acc_all' && (
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      <button
+                        onClick={() => handleStartEdit(acc)}
+                        title="Edit Account"
+                        className="p-1.5 rounded-lg text-[#8B94A5] hover:text-white hover:bg-white/[0.06] transition-colors"
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                      </button>
+                      {!acc.isDefault && (
                         <button
-                          onClick={() => handleStartEdit(acc)}
-                          className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white"
+                          onClick={() => handleDeleteAccount(acc)}
+                          title="Delete Account"
+                          className="p-1.5 rounded-lg text-[#8B94A5] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
                         >
-                          <Edit3 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                        {!acc.isDefault && (
-                          <button
-                            onClick={() => handleDeleteAccount(acc)}
-                            title="Delete Account"
-                            className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-rose-400"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
+                      )}
+                    </div>
+                  )}
                 </>
               )}
             </div>
@@ -227,46 +220,46 @@ export default function SettingsMasters() {
         </div>
       </div>
 
-      {/* Storage Health & Backup Section */}
-      <div className="mobile-card-glass rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-        <div className="border-b border-slate-800 pb-3">
-          <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-            <Database className="w-5 h-5 text-emerald-400" /> IndexedDB Offline Storage Metrics
+      {/* 3. Storage Metrics & Data Actions */}
+      <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <Database className="w-4 h-4 text-[#00D09C]" /> Local Storage (IndexedDB)
           </h3>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono text-xs">
-          <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[10px] text-slate-500 block">MF Transactions</span>
-            <span className="text-lg font-black text-emerald-400">{allTransactions.length} Records</span>
+        <div className="grid grid-cols-4 divide-x divide-white/[0.07] text-center py-3 font-mono">
+          <div>
+            <span className="text-[10px] font-sans text-[#8B94A5] block">MF Orders</span>
+            <span className="text-sm sm:text-base font-extrabold text-[#00D09C]">{allTransactions.length}</span>
           </div>
-          <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[10px] text-slate-500 block">Fixed Deposits</span>
-            <span className="text-lg font-black text-cyan-400">{fds.length} Records</span>
+          <div>
+            <span className="text-[10px] font-sans text-[#8B94A5] block">FDs</span>
+            <span className="text-sm sm:text-base font-extrabold text-cyan-300">{fds.length}</span>
           </div>
-          <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[10px] text-slate-500 block">Recurring Deposits</span>
-            <span className="text-lg font-black text-amber-400">{rds.length} Records</span>
+          <div>
+            <span className="text-[10px] font-sans text-[#8B94A5] block">RDs</span>
+            <span className="text-sm sm:text-base font-extrabold text-amber-300">{rds.length}</span>
           </div>
-          <div className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800">
-            <span className="text-[10px] text-slate-500 block">Insurances</span>
-            <span className="text-lg font-black text-teal-400">{insurances.length} Records</span>
+          <div>
+            <span className="text-[10px] font-sans text-[#8B94A5] block">Policies</span>
+            <span className="text-sm sm:text-base font-extrabold text-teal-300">{insurances.length}</span>
           </div>
         </div>
 
-        <div className="pt-2 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 rounded-xl text-xs font-bold cursor-pointer active-press">
-            <Upload className="w-4 h-4 text-emerald-400" />
-            <span>Restore JSON Backup</span>
+        <div className="px-3.5 py-3 border-t border-white/[0.07] flex items-center justify-between gap-2 flex-wrap">
+          <label className="flex items-center gap-1.5 px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-slate-200 rounded-xl text-xs font-bold cursor-pointer active-press">
+            <Upload className="w-3.5 h-3.5 text-[#00D09C]" />
+            <span>Restore JSON</span>
             <input type="file" accept=".json" onChange={handleFileUpload} className="hidden" />
           </label>
 
           <button
             onClick={() => { if (confirm('Are you sure you want to clear all portfolio data?')) clearAllData(); }}
-            className="flex items-center gap-2 px-4 py-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-xl text-xs font-bold active-press ml-auto"
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/25 rounded-xl text-xs font-bold active-press"
           >
-            <Trash2 className="w-4 h-4" />
-            <span>Clear Portfolio Data</span>
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Clear All Data</span>
           </button>
         </div>
       </div>

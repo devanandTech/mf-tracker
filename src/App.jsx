@@ -82,7 +82,7 @@ function DashboardContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090d16] text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-[#0F1115] text-[#F5F7FA] flex flex-col font-sans selection:bg-[#00D09C] selection:text-[#042F2E]">
       
       {/* Navbar */}
       <Navbar
@@ -118,8 +118,8 @@ function DashboardContent() {
         {activeTab === 'mf' && (
           <div className="space-y-2.5 sm:space-y-4">
             
-            {/* MF Sub Navigation Bar */}
-            <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl sm:rounded-2xl border border-slate-800 overflow-x-auto scrollbar-none">
+            {/* MF Sub Navigation Bar (Groww Underlined Tabs) */}
+            <div className="flex items-center gap-4 sm:gap-6 border-b border-white/[0.08] px-1 overflow-x-auto scrollbar-none">
               {[
                 { id: 'holdings', label: 'Holdings', icon: TrendingUp },
                 { id: 'watchlist', label: 'Watchlist', icon: Star },
@@ -131,13 +131,13 @@ function DashboardContent() {
                   <button
                     key={sub.id}
                     onClick={() => setMfSubTab(sub.id)}
-                    className={`flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all active-press whitespace-nowrap ${
+                    className={`flex items-center gap-1.5 pb-2.5 pt-1 text-xs sm:text-[13px] font-bold border-b-2 transition-all whitespace-nowrap ${
                       mfSubTab === sub.id
-                        ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-extrabold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'border-[#00D09C] text-[#00D09C]'
+                        : 'border-transparent text-[#8B94A5] hover:text-slate-200'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                    <Icon className="w-3.5 h-3.5" />
                     <span>{sub.label}</span>
                   </button>
                 );
@@ -149,14 +149,14 @@ function DashboardContent() {
               <div className="space-y-2.5 sm:space-y-5">
                 <PortfolioSummary />
 
-                <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-800/80">
+                <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl overflow-hidden">
+                  <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-white/[0.07]">
                     <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                      Holdings <span className="text-xs font-mono text-slate-400">({filteredHoldings.length})</span>
+                      Holdings <span className="text-xs font-mono text-[#8B94A5]">({filteredHoldings.length})</span>
                     </h3>
                     <button
                       onClick={() => handleOpenAddTx()}
-                      className="flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-bold transition-all active-press"
+                      className="flex items-center gap-1 px-2.5 py-1 bg-[#00D09C]/12 hover:bg-[#00D09C]/20 text-[#00D09C] border border-[#00D09C]/30 rounded-lg text-[11px] font-bold transition-all active-press"
                     >
                       <PlusCircle className="w-3.5 h-3.5" />
                       <span>Add Tx</span>
@@ -164,18 +164,18 @@ function DashboardContent() {
                   </div>
 
                   {/* Holdings Filter & Sort Bar */}
-                  <div className="px-3 py-2 border-b border-slate-800/70 flex flex-wrap items-center gap-1.5 bg-slate-950/30">
+                  <div className="px-3 py-2 border-b border-white/[0.07] flex flex-wrap items-center gap-1.5 bg-white/[0.015]">
                     <div className="relative flex-1 min-w-[130px]">
-                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8B94A5]" />
                       <input
                         type="text"
                         placeholder="Filter funds..."
                         value={holdingSearch}
                         onChange={(e) => setHoldingSearch(e.target.value)}
-                        className="w-full pl-8 pr-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        className="w-full pl-8 pr-2.5 py-1 bg-[#0F1115] border border-white/10 rounded-lg text-[11px] text-slate-200 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
                       />
                     </div>
-                    <div className="flex items-center gap-0.5 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                    <div className="flex items-center gap-1">
                       {[
                         { id: 'ALL', label: 'All' },
                         { id: 'PROFIT', label: 'Profit' },
@@ -185,10 +185,10 @@ function DashboardContent() {
                           key={f.id}
                           type="button"
                           onClick={() => setHoldingPnlFilter(f.id)}
-                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-bold transition-colors ${
                             holdingPnlFilter === f.id
-                              ? 'bg-emerald-500 text-slate-950'
-                              : 'text-slate-400 hover:text-slate-200'
+                              ? 'bg-[#00D09C] text-[#042F2E]'
+                              : 'text-[#8B94A5] hover:text-slate-200 bg-white/[0.04]'
                           }`}
                         >
                           {f.label}
@@ -198,7 +198,7 @@ function DashboardContent() {
                     <select
                       value={holdingSortBy}
                       onChange={(e) => setHoldingSortBy(e.target.value)}
-                      className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none"
+                      className="bg-[#0F1115] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none"
                     >
                       <option value="val_desc">Value (High)</option>
                       <option value="inv_desc">Invested (High)</option>
@@ -210,36 +210,43 @@ function DashboardContent() {
                   </div>
 
                   {/* MOBILE GROWW-STYLE FLAT LIST (<640px) */}
-                  <div className="divide-y divide-slate-800/70 sm:hidden">
+                  <div className="divide-y divide-white/[0.07] sm:hidden">
                     {filteredHoldings.length === 0 ? (
-                      <div className="text-center py-6 text-slate-500 text-xs">
+                      <div className="text-center py-6 text-[#8B94A5] text-xs">
                         {holdings.length === 0
                           ? 'No active mutual fund holdings. Tap "Add Tx" to record transactions.'
                           : 'No holdings match the current filter.'}
                       </div>
                     ) : (
-                      filteredHoldings.map((h) => (
+                      filteredHoldings.map((h) => {
+                        const initials = (h.schemeName || 'MF').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+                        return (
                         <div
                           key={h.schemeCode}
-                          className="px-3.5 py-2.5 hover:bg-slate-800/30 transition-colors active-press"
+                          className="px-3.5 py-3 hover:bg-white/[0.02] transition-colors active-press"
                           onClick={() => setSelectedSchemeCode(h.schemeCode)}
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-[13px] font-semibold text-slate-100 truncate leading-snug">
-                                {h.schemeName}
-                              </h4>
-                              <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 font-mono">
-                                <span>{h.netUnits.toFixed(2)}u</span>
-                                <span>•</span>
-                                <span>NAV ₹{h.currentNAV.toFixed(2)}</span>
+                          <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                              <div className="w-8 h-8 rounded-full bg-white/[0.07] text-[#00D09C] flex items-center justify-center text-[10px] font-extrabold flex-shrink-0">
+                                {initials}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="text-[13px] font-semibold text-slate-100 truncate leading-snug">
+                                  {h.schemeName}
+                                </h4>
+                                <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#8B94A5] font-mono">
+                                  <span>{h.netUnits.toFixed(2)}u</span>
+                                  <span>•</span>
+                                  <span>NAV ₹{h.currentNAV.toFixed(2)}</span>
+                                </div>
                               </div>
                             </div>
                             <div className="text-right flex-shrink-0 font-mono">
                               <div className="text-[13px] font-bold text-white">
                                 ₹{Math.round(h.currentValuation).toLocaleString('en-IN')}
                               </div>
-                              <div className={`text-[11px] font-semibold ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              <div className={`text-[11px] font-semibold ${h.totalReturnINR >= 0 ? 'text-[#00D09C]' : 'text-rose-400'}`}>
                                 {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
                                 <span className="ml-1 text-[9px] opacity-85">
                                   ({h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(1)}%)
@@ -248,19 +255,18 @@ function DashboardContent() {
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between mt-1.5 pt-1">
-                            <span className="text-[10px] text-slate-500 font-mono">Avg ₹{h.avgBuyNAV.toFixed(2)}</span>
-                            <div className="flex items-center gap-2">
+                          <div className="flex items-center justify-between mt-1.5 pl-10">
+                            <span className="text-[10px] text-[#8B94A5] font-mono">Avg ₹{h.avgBuyNAV.toFixed(2)}</span>
+                            <div className="flex items-center gap-2.5">
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
                                 }}
-                                className="text-[10px] font-bold text-emerald-400 hover:underline"
+                                className="text-[10px] font-bold text-[#00D09C] hover:underline"
                               >
                                 + Buy
                               </button>
-                              <span className="text-slate-700">|</span>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -273,7 +279,8 @@ function DashboardContent() {
                             </div>
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
 

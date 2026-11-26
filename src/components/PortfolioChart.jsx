@@ -51,8 +51,8 @@ export default function PortfolioChart() {
   })).sort((a, b) => b.value - a.value);
 
   return (
-    <div className="bg-[#111622] border border-slate-800/90 rounded-2xl p-4 sm:p-5">
-      <div className="mb-4 pb-3 border-b border-slate-800/80">
+    <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl p-4 sm:p-5">
+      <div className="mb-4 pb-3 border-b border-white/[0.07]">
         <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
           <PieIcon className="w-4 h-4 text-emerald-400" />
           Portfolio Allocation & Asset Breakdown

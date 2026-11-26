@@ -90,10 +90,10 @@ export default function BrokerPortfolioChart() {
   const formatRupees = (val) => `₹${Math.round(Math.abs(val)).toLocaleString('en-IN')}`;
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 sm:p-5 shadow-xl space-y-3.5">
+    <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl p-3.5 sm:p-5 space-y-3.5">
 
       {/* Top Header & Filters */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 border-b border-white/[0.07] pb-3">
         <div>
           <div className="flex items-center gap-1.5">
             <span className="px-2 py-0.2 rounded-md text-[9px] font-extrabold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">

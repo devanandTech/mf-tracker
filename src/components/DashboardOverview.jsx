@@ -1,10 +1,8 @@
 import React from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import PortfolioSummary from './PortfolioSummary.jsx';
-import AccountMultiSelect from './AccountMultiSelect.jsx';
 import {
   ChevronRight,
-  Filter,
   ShieldAlert
 } from 'lucide-react';
 
@@ -48,16 +46,9 @@ export default function DashboardOverview() {
   return (
     <div className="space-y-2.5 sm:space-y-4">
       
-      {/* Compact Inline Account & Asset Filter Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 bg-[#111622] border border-slate-800/90 rounded-xl px-2.5 py-1.5 min-w-[140px]">
-          <Filter className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-          <AccountMultiSelect
-            buttonClassName="text-slate-100 font-bold text-xs"
-          />
-        </div>
-
-        <div className="flex items-center gap-1 bg-[#111622] p-1 rounded-xl border border-slate-800/90 overflow-x-auto scrollbar-none">
+      {/* Asset Filter Strip (Account switcher lives in top Navbar) */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1 bg-[#171A20] p-1 rounded-xl border border-white/[0.08] overflow-x-auto scrollbar-none w-full sm:w-auto">
           {[
             { id: 'ALL', label: 'All' },
             { id: 'MF', label: 'Mutual Funds' },
@@ -67,10 +58,10 @@ export default function DashboardOverview() {
             <button
               key={ent.id}
               onClick={() => setEntityFilter(ent.id)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active-press whitespace-nowrap ${
+              className={`flex-1 sm:flex-initial px-3 py-1 rounded-lg text-[11px] font-bold transition-all active-press whitespace-nowrap ${
                 entityFilter === ent.id
-                  ? 'bg-emerald-500 text-slate-950 font-extrabold'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#00D09C] text-[#042F2E] font-extrabold'
+                  : 'text-[#8B94A5] hover:text-slate-200'
               }`}
             >
               {ent.label}

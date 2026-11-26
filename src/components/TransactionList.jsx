@@ -3,10 +3,7 @@ import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { parseDDMMYYYY, toInputDateFormat } from '../utils/dateUtils.js';
 import { transactionsToCSV, parseTransactionsCSV } from '../utils/csvUtils.js';
 import {
-  ListOrdered,
   Search,
-  Filter,
-  PlusCircle,
   Edit2,
   Trash2,
   Tag,
@@ -14,7 +11,7 @@ import {
   Upload
 } from 'lucide-react';
 
-export default function TransactionList({ onOpenAddTx, onEditTx }) {
+export default function TransactionList({ onEditTx }) {
   const {
     transactions,
     deleteTransaction,
@@ -88,66 +85,37 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
   };
 
   return (
-    <div className="space-y-2.5 sm:space-y-4">
-      
-      {/* Search, Filter & CSV Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[#111622] border border-slate-800/90 rounded-2xl p-2.5 sm:p-3">
-        
-        {/* Search Input */}
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-          <input
-            type="text"
-            placeholder="Filter orders..."
-            value={searchFilter}
-            onChange={(e) => setSearchFilter(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-          />
-        </div>
+    <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl overflow-hidden">
 
-        {/* Filters & CSV Actions */}
-        <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-wrap">
-          <div className="flex items-center gap-0.5 bg-slate-900 p-0.5 rounded-xl border border-slate-800">
-            {['ALL', 'BUY', 'SELL'].map(t => (
-              <button
-                key={t}
-                onClick={() => setTypeFilter(t)}
-                className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors active-press ${
-                  typeFilter === t
-                    ? 'bg-emerald-500 text-slate-950 font-bold'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                {t === 'BUY' ? 'Buys' : t}
-              </button>
-            ))}
+      {/* Uncluttered 2-Row Header: Search + CSV on Row 1, Type + Sort on Row 2 */}
+      <div className="p-3 border-b border-white/[0.07] space-y-2.5">
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8B94A5]" />
+            <input
+              type="text"
+              placeholder="Search orders..."
+              value={searchFilter}
+              onChange={(e) => setSearchFilter(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 bg-[#0F1115] border border-white/10 rounded-xl text-xs text-slate-100 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
+            />
           </div>
-
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none"
-          >
-            <option value="date_desc">Newest</option>
-            <option value="date_asc">Oldest</option>
-            <option value="amount_desc">Highest ₹</option>
-          </select>
 
           <button
             type="button"
             onClick={handleExportCSV}
             title="Export orders as CSV"
-            className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1 active-press"
+            className="px-2.5 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 text-[11px] font-bold flex items-center gap-1 flex-shrink-0 active-press"
           >
-            <Download className="w-3.5 h-3.5" />
-            <span>CSV</span>
+            <Download className="w-3.5 h-3.5 text-[#00D09C]" />
+            <span>Export</span>
           </button>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             title="Bulk update existing (by id) & insert new orders from CSV"
-            className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 active-press"
+            className="px-2.5 py-1.5 rounded-xl bg-[#00D09C]/12 hover:bg-[#00D09C]/20 text-[#00D09C] border border-[#00D09C]/30 text-[11px] font-bold flex items-center gap-1 flex-shrink-0 active-press"
           >
             <Upload className="w-3.5 h-3.5" />
             <span>Import</span>
@@ -161,101 +129,140 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
           />
         </div>
 
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <div className="flex items-center gap-1">
+            {[
+              { id: 'ALL', label: `All (${filteredTxs.length})` },
+              { id: 'BUY', label: 'Buys' },
+              { id: 'SELL', label: 'Redeems' }
+            ].map(t => (
+              <button
+                key={t.id}
+                onClick={() => setTypeFilter(t.id)}
+                className={`px-2.5 py-1 rounded-full font-bold transition-colors ${
+                  typeFilter === t.id
+                    ? 'bg-[#00D09C] text-[#042F2E]'
+                    : 'text-[#8B94A5] hover:text-white bg-white/[0.04]'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value)}
+            className="bg-[#0F1115] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-300 focus:outline-none"
+          >
+            <option value="date_desc">Newest First</option>
+            <option value="date_asc">Oldest First</option>
+            <option value="amount_desc">Highest Amount</option>
+          </select>
+        </div>
       </div>
 
-      {/* MOBILE FLAT LIST VIEW (< 640px) */}
-      <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden divide-y divide-slate-800/70 sm:hidden">
+      {/* MOBILE FLAT LIST (< 640px) */}
+      <div className="divide-y divide-white/[0.07] sm:hidden">
         {filteredTxs.length === 0 ? (
-          <div className="p-6 text-center text-slate-500 text-xs">
-            No transactions found.
+          <div className="p-8 text-center text-[#8B94A5] text-xs">
+            No orders found.
           </div>
         ) : (
           filteredTxs.map((tx) => (
-            <div key={tx.id} className="px-3.5 py-2.5 space-y-1">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <h4 className="text-[13px] font-semibold text-slate-100 truncate">{tx.schemeName}</h4>
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
-                    <span>{tx.date}</span>
-                    <span>•</span>
-                    <span className={tx.type === 'SELL' ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>{tx.type}</span>
-                    <span>•</span>
-                    <span>{parseFloat(tx.units).toFixed(3)}u @ ₹{parseFloat(tx.nav).toFixed(2)}</span>
-                  </div>
+            <div key={tx.id} className="px-3.5 py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold ${
+                    tx.type === 'SELL' ? 'bg-rose-500/15 text-rose-400' : 'bg-[#00D09C]/15 text-[#00D09C]'
+                  }`}>
+                    {tx.type}
+                  </span>
+                  <span className="text-[10px] font-mono text-[#8B94A5]">{tx.date}</span>
                 </div>
-                <div className="text-right flex-shrink-0 font-mono">
-                  <div className="text-[13px] font-bold text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</div>
-                  <div className="flex items-center justify-end gap-2 mt-0.5">
-                    <button
-                      onClick={() => onEditTx(tx)}
-                      className="text-[10px] font-semibold text-slate-400 hover:text-white"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (window.confirm(`Delete ${tx.type} transaction for ${tx.schemeName}?`)) {
-                          deleteTransaction(tx.id);
-                        }
-                      }}
-                      className="text-[10px] font-semibold text-rose-400 hover:underline"
-                    >
-                      Del
-                    </button>
-                  </div>
+                <h4 className="text-[12.5px] font-semibold text-slate-100 truncate mt-1">{tx.schemeName}</h4>
+                <div className="text-[10.5px] font-mono text-[#8B94A5] mt-0.5">
+                  {parseFloat(tx.units).toFixed(3)}u @ ₹{parseFloat(tx.nav).toFixed(2)}
                 </div>
+                {tx.notes && (
+                  <div className="text-[10px] text-amber-300/90 flex items-center gap-1 mt-0.5">
+                    <Tag className="w-2.5 h-2.5" /> {tx.notes}
+                  </div>
+                )}
               </div>
 
-              {tx.notes && (
-                <div className="text-[10px] text-amber-300/90 flex items-center gap-1">
-                  <Tag className="w-2.5 h-2.5" /> {tx.notes}
+              <div className="text-right flex-shrink-0">
+                <div className="text-[13px] font-bold font-mono text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</div>
+                <div className="flex items-center justify-end gap-2 mt-1.5">
+                  <button
+                    onClick={() => onEditTx(tx)}
+                    className="p-1 rounded text-[#8B94A5] hover:text-white"
+                    title="Edit"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (window.confirm(`Delete ${tx.type} transaction for ${tx.schemeName}?`)) {
+                        deleteTransaction(tx.id);
+                      }
+                    }}
+                    className="p-1 rounded text-[#8B94A5] hover:text-rose-400"
+                    title="Delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              )}
+              </div>
             </div>
           ))
         )}
       </div>
 
-      {/* DESKTOP TABLE VIEW (≥ 640px) */}
-      <div className="hidden sm:block bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="overflow-x-auto">
+      {/* DESKTOP TABLE (≥ 640px) */}
+      <div className="hidden sm:block overflow-x-auto">
+        {filteredTxs.length === 0 ? (
+          <div className="p-10 text-center text-[#8B94A5] text-xs">
+            No orders found.
+          </div>
+        ) : (
           <table className="w-full text-left text-xs text-slate-300">
-            <thead className="bg-slate-900 uppercase font-semibold text-[11px] border-b border-slate-800">
+            <thead className="bg-white/[0.02] text-[#8B94A5] uppercase font-semibold text-[10px] border-b border-white/[0.07]">
               <tr>
-                <th className="py-3.5 px-4">Date</th>
-                <th className="py-3.5 px-4">Scheme Name</th>
-                <th className="py-3.5 px-3 text-center">Type</th>
-                <th className="py-3.5 px-3 text-right">NAV (₹)</th>
-                <th className="py-3.5 px-3 text-right">Units</th>
-                <th className="py-3.5 px-3 text-right">Total Amount</th>
-                <th className="py-3.5 px-4">Notes</th>
-                <th className="py-3.5 px-4 text-center">Actions</th>
+                <th className="py-3 px-4">Date</th>
+                <th className="py-3 px-4">Scheme Name</th>
+                <th className="py-3 px-3 text-center">Type</th>
+                <th className="py-3 px-3 text-right">NAV</th>
+                <th className="py-3 px-3 text-right">Units</th>
+                <th className="py-3 px-3 text-right">Amount</th>
+                <th className="py-3 px-4">Notes</th>
+                <th className="py-3 px-4 text-center">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/80">
+            <tbody className="divide-y divide-white/[0.06]">
               {filteredTxs.map((tx) => (
-                <tr key={tx.id} className="hover:bg-slate-800/50 transition-colors">
-                  <td className="py-3.5 px-4 font-mono text-slate-300">{tx.date}</td>
-                  <td className="py-3.5 px-4 font-semibold text-slate-100 max-w-xs">
+                <tr key={tx.id} className="hover:bg-white/[0.02] transition-colors">
+                  <td className="py-3 px-4 font-mono text-[#8B94A5] whitespace-nowrap">{tx.date}</td>
+                  <td className="py-3 px-4 font-semibold text-slate-100 max-w-xs">
                     <div className="truncate">{tx.schemeName}</div>
-                    <div className="text-[10px] text-slate-500 font-mono">Code: {tx.schemeCode}</div>
+                    <div className="text-[10px] text-[#8B94A5] font-mono">#{tx.schemeCode}</div>
                   </td>
-                  <td className="py-3.5 px-3 text-center">
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  <td className="py-3 px-3 text-center">
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       tx.type === 'SELL'
-                        ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                        : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                        ? 'bg-rose-500/15 text-rose-400'
+                        : 'bg-[#00D09C]/15 text-[#00D09C]'
                     }`}>
                       {tx.type}
                     </span>
                   </td>
-                  <td className="py-3.5 px-3 text-right font-mono text-slate-200">₹{parseFloat(tx.nav).toFixed(2)}</td>
-                  <td className="py-3.5 px-3 text-right font-mono text-cyan-400 font-medium">{parseFloat(tx.units).toFixed(3)}</td>
-                  <td className="py-3.5 px-3 text-right font-mono font-bold text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</td>
-                  <td className="py-3.5 px-4 text-slate-400 max-w-xs truncate">{tx.notes || '-'}</td>
-                  <td className="py-3.5 px-4 text-center">
+                  <td className="py-3 px-3 text-right font-mono text-slate-200">₹{parseFloat(tx.nav).toFixed(2)}</td>
+                  <td className="py-3 px-3 text-right font-mono text-slate-300">{parseFloat(tx.units).toFixed(3)}</td>
+                  <td className="py-3 px-3 text-right font-mono font-bold text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 text-[#8B94A5] max-w-xs truncate">{tx.notes || '—'}</td>
+                  <td className="py-3 px-4 text-center">
                     <div className="flex items-center justify-center gap-1">
-                      <button onClick={() => onEditTx(tx)} className="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+                      <button onClick={() => onEditTx(tx)} className="p-1.5 rounded-lg text-[#8B94A5] hover:text-white hover:bg-white/[0.06]">
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
                       <button
@@ -264,7 +271,7 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
                             deleteTransaction(tx.id);
                           }
                         }}
-                        className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400"
+                        className="p-1.5 rounded-lg text-[#8B94A5] hover:text-rose-400 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -274,7 +281,7 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
               ))}
             </tbody>
           </table>
-        </div>
+        )}
       </div>
 
     </div>

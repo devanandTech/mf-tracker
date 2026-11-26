@@ -107,134 +107,113 @@ export default function InsuranceManager() {
   }, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 sm:space-y-4">
       
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-slate-900 to-teal-950/40 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-teal-500/20 text-teal-300 border border-teal-500/30">
-              Protection Policies
+      {/* Unified Groww-Style Protection Summary */}
+      <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl p-3.5 sm:p-4">
+        <div className="flex items-start justify-between gap-3 pb-3 border-b border-white/[0.07]">
+          <div>
+            <span className="text-[11px] font-medium text-slate-400 block">
+              Total Coverage ({insurances.length} Policies)
+            </span>
+            <div className="text-xl sm:text-2xl font-extrabold font-mono text-white tracking-tight mt-0.5">
+              ₹{Math.round(totalSumAssured).toLocaleString('en-IN')}
+            </div>
+          </div>
+
+          <button
+            onClick={handleOpenAdd}
+            className="flex items-center gap-1 px-3 py-1.5 bg-[#00D09C] hover:bg-[#00b88a] text-[#042F2E] font-extrabold rounded-xl text-xs active-press flex-shrink-0"
+          >
+            <PlusCircle className="w-3.5 h-3.5" />
+            <span>+ Policy</span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 pt-2.5 text-left">
+          <div>
+            <span className="text-[10px] text-slate-400 block">Annualized Premium</span>
+            <span className="text-xs sm:text-sm font-bold font-mono text-amber-300">
+              ₹{Math.round(totalAnnualPremiums).toLocaleString('en-IN')}/yr
             </span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight mt-1">
-            Insurance Policies & Renewals
-          </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Track Health, Term, Life & Vehicle policies (supporting 1-Year, 2-Year & 3-Year direct payments)
-          </p>
-        </div>
-
-        <button
-          onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-4 py-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold rounded-2xl text-xs sm:text-sm shadow-lg shadow-teal-500/20 active-press"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>+ Add Policy</span>
-        </button>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3.5">
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-            Total Sum Assured (Coverage)
-          </span>
-          <div className="text-xl sm:text-3xl font-black font-mono text-teal-300 tracking-tight mt-1">
-            ₹{Math.round(totalSumAssured).toLocaleString('en-IN')}
+          <div className="text-right">
+            <span className="text-[10px] text-slate-400 block">Active Policies</span>
+            <span className="text-xs sm:text-sm font-bold font-mono text-[#00D09C]">
+              {insurances.length}
+            </span>
           </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
-            Active Policies: {insurances.length}
-          </span>
-        </div>
-
-        <div className="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl">
-          <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
-            Normalized Annual Premiums
-          </span>
-          <div className="text-xl sm:text-3xl font-black font-mono text-amber-300 tracking-tight mt-1">
-            ₹{Math.round(totalAnnualPremiums).toLocaleString('en-IN')}
-          </div>
-          <span className="text-[10px] text-slate-400 mt-1 block">
-            Annualized Recurring Protection Cost
-          </span>
         </div>
       </div>
 
-      {/* Policy Feed Grid */}
-      <div className="mobile-card-glass rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-teal-400" /> Managed Policies ({insurances.length})
+      {/* Policies List */}
+      <div className="bg-[#171A20] border border-white/[0.08] rounded-2xl overflow-hidden">
+        <div className="px-3.5 py-2.5 border-b border-white/[0.07] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#00D09C]" /> Managed Policies ({insurances.length})
           </h3>
-          <button onClick={handleOpenAdd} className="text-xs text-teal-400 font-bold hover:underline">
+          <button onClick={handleOpenAdd} className="text-[11px] text-[#00D09C] font-bold hover:underline">
             + New Policy
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="divide-y divide-white/[0.07]">
           {insurances.length === 0 ? (
-            <div className="col-span-full py-8 text-center text-slate-500 text-xs">
-              No insurance policies recorded. Click "+ Add Policy" to track health, term, or life policies.
+            <div className="py-8 px-4 text-center text-slate-500 text-xs">
+              No insurance policies recorded. Click "+ Policy" to track health, term, or life policies.
             </div>
           ) : (
             insurances.map(p => {
               const alertStatus = get15DayAlertStatus(p.nextDueDate);
               const accountObj = accounts.find(a => a.id === p.accountId);
               return (
-                <div key={p.id} className="bg-slate-900/90 border border-slate-800 hover:border-slate-700 rounded-2xl p-4 space-y-3 shadow-md">
+                <div key={p.id} className="px-3.5 py-3 space-y-2 hover:bg-white/[0.02] transition-colors">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                        <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-teal-500/20 text-teal-300 border border-teal-500/30">
-                          {p.policyType || 'Policy'}
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-medium">• {p.provider}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5 text-[10px] text-slate-400 flex-wrap">
+                        <span className="font-bold text-[#00D09C]">{p.policyType || 'Policy'}</span>
+                        <span>• {p.provider}</span>
+                        {accountObj && <span>• {accountObj.name}</span>}
+                        {p.policyNumber && <span className="font-mono text-slate-500">#{p.policyNumber}</span>}
                       </div>
-                      <h4 className="text-sm font-bold text-slate-100">{p.policyName}</h4>
-                      {p.policyNumber && <span className="text-[10px] text-slate-500 font-mono">Policy #: {p.policyNumber}</span>}
+                      <h4 className="text-[13px] font-bold text-slate-100 truncate mt-0.5">{p.policyName}</h4>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => handleEdit(p)} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white">
-                        <Edit3 className="w-3.5 h-3.5" />
-                      </button>
-                      <button onClick={() => deleteInsurance(p.id)} className="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-rose-400">
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                    <div className="text-right font-mono flex-shrink-0">
+                      <div className="text-[13px] font-bold text-white">₹{Math.round(p.sumAssured || 0).toLocaleString('en-IN')}</div>
+                      <div className="text-[10px] font-semibold text-amber-300">
+                        ₹{Math.round(p.premiumAmount || 0).toLocaleString('en-IN')} ({p.premiumFrequency})
+                      </div>
                     </div>
                   </div>
 
-                  {/* 15-Day Renewal Alert */}
                   {alertStatus.isWithin15Days && (
-                    <div className={`p-2 rounded-xl text-xs font-bold flex items-center justify-between border ${
+                    <div className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-between border ${
                       alertStatus.isMatured
-                        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40 animate-pulse'
-                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40 animate-bounce'
+                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                     }`}>
                       <span className="flex items-center gap-1.5">
-                        <AlertTriangle className="w-4 h-4" />
+                        <AlertTriangle className="w-3.5 h-3.5" />
                         {alertStatus.isMatured ? 'PREMIUM OVERDUE!' : `Renewal Due in ${alertStatus.daysLeft} days`}
                       </span>
+                      <span className="text-[10px]">Due {p.nextDueDate}</span>
                     </div>
                   )}
 
-                  <div className="bg-slate-950/70 p-3 rounded-xl border border-slate-800 space-y-1 text-xs font-mono">
-                    <div className="flex justify-between text-teal-300 font-bold">
-                      <span>Sum Assured:</span>
-                      <span>₹{Math.round(p.sumAssured || 0).toLocaleString('en-IN')}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-300">
-                      <span>Premium ({p.premiumFrequency}):</span>
-                      <span className="font-bold text-amber-300">₹{Math.round(p.premiumAmount || 0).toLocaleString('en-IN')}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400 text-[10px]">
-                      <span>Next Renewal Due:</span>
-                      <span className="text-white font-bold">{p.nextDueDate || 'N/A'}</span>
+                  <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+                    <span className="font-mono">Next Due: <strong className="text-slate-200">{p.nextDueDate || 'N/A'}</strong></span>
+                    <div className="flex items-center gap-3">
+                      <button onClick={() => handleEdit(p)} className="text-slate-400 hover:text-white font-semibold flex items-center gap-1">
+                        <Edit3 className="w-3 h-3" /> Edit
+                      </button>
+                      <button onClick={() => deleteInsurance(p.id)} className="text-rose-400 hover:underline font-semibold flex items-center gap-1">
+                        <Trash2 className="w-3 h-3" /> Del
+                      </button>
                     </div>
                   </div>
 
-                  {p.notes && <p className="text-[10px] text-slate-400 italic">"{p.notes}"</p>}
+                  {p.notes && <p className="text-[10px] text-slate-500 italic">"{p.notes}"</p>}
                 </div>
               );
             })
@@ -244,13 +223,16 @@ export default function InsuranceManager() {
 
       {/* Add / Edit Policy Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md pt-safe pb-safe">
-          <div className="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-teal-400" /> {editingPolicy ? 'Edit Insurance Policy' : 'Add Insurance Policy'}
-            </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm pt-safe pb-safe overflow-y-auto">
+          <div className="w-full max-w-md bg-[#171A20] border border-white/10 rounded-2xl overflow-hidden shadow-2xl my-auto">
+            <div className="px-4 py-3 border-b border-white/[0.08] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-[#00D09C]" /> {editingPolicy ? 'Edit Insurance Policy' : 'Add Insurance Policy'}
+              </h3>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 text-xs font-bold">✕</button>
+            </div>
 
-            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+            <form onSubmit={handleSubmit} className="p-4 space-y-3 text-xs">
               <div>
                 <label className="block text-slate-400 mb-1">Master Account</label>
                 <select
