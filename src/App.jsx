@@ -122,25 +122,22 @@ function DashboardContent() {
                 <BrokerPortfolioChart />
                 <PortfolioChart />
 
-                <div className="mobile-card-glass rounded-xl sm:rounded-3xl p-2.5 sm:p-6 shadow-xl space-y-2.5 sm:space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 sm:pb-3">
-                    <div>
-                      <h3 className="text-sm sm:text-lg font-black text-white flex items-center gap-1.5 sm:gap-2">
-                        <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
-                        Holdings ({holdings.length})
-                      </h3>
-                    </div>
+                <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden">
+                  <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-800/80">
+                    <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                      Holdings <span className="text-xs font-mono text-slate-400">({holdings.length})</span>
+                    </h3>
                     <button
                       onClick={() => handleOpenAddTx()}
-                      className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all active-press"
+                      className="flex items-center gap-1 px-2.5 py-1 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg text-[11px] font-bold transition-all active-press"
                     >
-                      <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <PlusCircle className="w-3.5 h-3.5" />
                       <span>Add Tx</span>
                     </button>
                   </div>
 
-                  {/* MOBILE COMPACT LIST VIEW (<640px) - High-density broker-style tiles */}
-                  <div className="space-y-1.5 sm:hidden">
+                  {/* MOBILE GROWW-STYLE FLAT LIST (<640px) */}
+                  <div className="divide-y divide-slate-800/70 sm:hidden">
                     {holdings.length === 0 ? (
                       <div className="text-center py-6 text-slate-500 text-xs">
                         No active mutual fund holdings. Tap "Add Tx" to record transactions.
@@ -149,56 +146,56 @@ function DashboardContent() {
                       holdings.map((h) => (
                         <div
                           key={h.schemeCode}
-                          className="bg-slate-950/75 border border-slate-800/80 rounded-xl p-2.5 space-y-1.5 active-press"
+                          className="px-3.5 py-2.5 hover:bg-slate-800/30 transition-colors active-press"
                           onClick={() => setSelectedSchemeCode(h.schemeCode)}
                         >
-                          <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-start justify-between gap-3">
                             <div className="min-w-0 flex-1">
-                              <h4 className="text-xs font-bold text-slate-100 truncate leading-tight">
+                              <h4 className="text-[13px] font-semibold text-slate-100 truncate leading-snug">
                                 {h.schemeName}
                               </h4>
-                              <p className="text-[9px] text-slate-500 font-mono truncate">
-                                {h.netUnits.toFixed(2)}u • Avg ₹{h.avgBuyNAV.toFixed(2)} • NAV ₹{h.currentNAV.toFixed(2)}
-                              </p>
+                              <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400 font-mono">
+                                <span>{h.netUnits.toFixed(2)}u</span>
+                                <span>•</span>
+                                <span>NAV ₹{h.currentNAV.toFixed(2)}</span>
+                              </div>
                             </div>
-                            <div className="text-right flex-shrink-0 font-mono leading-tight">
-                              <div className="text-xs font-black text-white">
+                            <div className="text-right flex-shrink-0 font-mono">
+                              <div className="text-[13px] font-bold text-white">
                                 ₹{Math.round(h.currentValuation).toLocaleString('en-IN')}
                               </div>
-                              <div className={`text-[10px] font-bold ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                              <div className={`text-[11px] font-semibold ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                                 {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
+                                <span className="ml-1 text-[9px] opacity-85">
+                                  ({h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(1)}%)
+                                </span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-800/60">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedSchemeCode(h.schemeCode);
-                              }}
-                              className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-cyan-400 text-[10px] font-bold"
-                            >
-                              Chart
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
-                              }}
-                              className="px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold"
-                            >
-                              Buy
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL');
-                              }}
-                              className="px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[10px] font-bold"
-                            >
-                              Redeem
-                            </button>
+                          <div className="flex items-center justify-between mt-1.5 pt-1">
+                            <span className="text-[10px] text-slate-500 font-mono">Avg ₹{h.avgBuyNAV.toFixed(2)}</span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
+                                }}
+                                className="text-[10px] font-bold text-emerald-400 hover:underline"
+                              >
+                                + Buy
+                              </button>
+                              <span className="text-slate-700">|</span>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL');
+                                }}
+                                className="text-[10px] font-bold text-rose-400 hover:underline"
+                              >
+                                Redeem
+                              </button>
+                            </div>
                           </div>
                         </div>
                       ))

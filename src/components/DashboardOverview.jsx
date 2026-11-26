@@ -61,23 +61,18 @@ export default function DashboardOverview() {
   return (
     <div className="space-y-2.5 sm:space-y-4">
       
-      {/* Global Account & Entity Filter Bar */}
-      <div className="mobile-card-glass rounded-xl sm:rounded-2xl p-2 sm:p-3 shadow-lg flex flex-wrap items-center justify-between gap-2 border border-slate-800/80">
-        <div className="flex items-center gap-2 flex-1 min-w-[180px]">
-          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-            <Filter className="w-3.5 h-3.5" />
-          </div>
-          <div className="min-w-0">
-            <span className="text-[9px] text-slate-400 font-bold block uppercase">Portfolio View</span>
-            <AccountMultiSelect
-              buttonClassName="text-slate-100 font-extrabold text-xs sm:text-sm py-0.5"
-            />
-          </div>
+      {/* Compact Inline Account & Asset Filter Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 bg-[#111622] border border-slate-800/90 rounded-xl px-2.5 py-1.5 min-w-[140px]">
+          <Filter className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+          <AccountMultiSelect
+            buttonClassName="text-slate-100 font-bold text-xs"
+          />
         </div>
 
-        <div className="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800/80 overflow-x-auto scrollbar-none w-full sm:w-auto">
+        <div className="flex items-center gap-1 bg-[#111622] p-1 rounded-xl border border-slate-800/90 overflow-x-auto scrollbar-none">
           {[
-            { id: 'ALL', label: 'All Assets' },
+            { id: 'ALL', label: 'All' },
             { id: 'MF', label: 'Mutual Funds' },
             { id: 'FDRD', label: 'FD & RD' },
             { id: 'INSURANCE', label: 'Insurance' }
@@ -85,9 +80,9 @@ export default function DashboardOverview() {
             <button
               key={ent.id}
               onClick={() => setEntityFilter(ent.id)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all active-press whitespace-nowrap ${
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all active-press whitespace-nowrap ${
                 entityFilter === ent.id
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm font-black'
+                  ? 'bg-emerald-500 text-slate-950 font-extrabold'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -97,38 +92,24 @@ export default function DashboardOverview() {
         </div>
       </div>
 
-      {/* Hero Obsidian Net Worth Card */}
-      <div className="obsidian-hero-card rounded-xl sm:rounded-2xl p-3 sm:p-5 relative shadow-xl">
-        <div className="flex items-start justify-between">
+      {/* Unified Groww-Style Net Worth + Asset Breakdown Card */}
+      <div className="obsidian-hero-card rounded-2xl p-3.5 sm:p-5">
+        <div className="flex items-baseline justify-between gap-2">
           <div>
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="px-2 py-0.2 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                {isInsuranceOnly ? 'Total Insurance Cover' : entityFilter === 'ALL' ? 'Live Net Worth' : 'Current Value'}
-              </span>
-              <span className="text-[11px] text-slate-400 font-semibold">• {selectedAccountLabel}</span>
-            </div>
-            <h1 className="text-xl sm:text-4xl font-black font-mono text-white tracking-tight mt-0.5 sm:mt-1">
+            <span className="text-[11px] font-medium text-slate-400">
+              {isInsuranceOnly ? 'Total Insurance Cover' : entityFilter === 'ALL' ? 'Net Worth' : 'Portfolio Value'}
+              <span className="text-slate-500"> • {selectedAccountLabel}</span>
+            </span>
+            <h1 className="text-2xl sm:text-4xl font-extrabold font-mono text-white tracking-tight mt-0.5">
               ₹{Math.round(heroValue).toLocaleString('en-IN')}
             </h1>
           </div>
-
-          <div className="hidden sm:flex p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-            <Sparkles className="w-5 h-5 animate-pulse" />
-          </div>
         </div>
 
-        {/* Asset Distribution Progress Segment */}
+        {/* Thin Asset Allocation Bar */}
         {!isInsuranceOnly && (
-          <div className="mt-2 sm:mt-3.5 space-y-1 sm:space-y-1.5">
-            <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span>Asset Breakdown</span>
-              <span>
-                {assetSegments.length === 0
-                  ? 'No assets recorded yet'
-                  : assetSegments.map(seg => `${seg.label} ${formatPct(seg.value)}%`).join(' • ')}
-              </span>
-            </div>
-            <div className="h-2 w-full bg-slate-950 rounded-full overflow-hidden flex border border-slate-800/80">
+          <div className="mt-3 space-y-1.5">
+            <div className="h-1.5 w-full bg-slate-900 rounded-full overflow-hidden flex">
               {assetSegments.map(seg => (
                 <div
                   key={seg.id}
@@ -138,8 +119,55 @@ export default function DashboardOverview() {
                 />
               ))}
             </div>
+            <div className="flex items-center justify-between text-[10px] text-slate-400">
+              <span>
+                {assetSegments.length === 0
+                  ? 'No assets recorded yet'
+                  : assetSegments.map(seg => `${seg.label} ${formatPct(seg.value)}%`).join('  •  ')}
+              </span>
+            </div>
           </div>
         )}
+
+        {/* Inline Asset Strip (Replaces 3 separate bulky tiles) */}
+        <div className="mt-3 pt-2.5 border-t border-slate-800/80 grid grid-cols-3 gap-2 divide-x divide-slate-800/70">
+          {showMF && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('mf')}
+              className="text-left pr-1 hover:opacity-80 transition-opacity"
+            >
+              <span className="text-[10px] text-slate-400 block">Mutual Funds</span>
+              <span className="text-xs sm:text-sm font-bold font-mono text-emerald-400">
+                ₹{Math.round(globalWealthSummary.mfValuation).toLocaleString('en-IN')}
+              </span>
+            </button>
+          )}
+          {showFDRD && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('fdrd')}
+              className="text-left pl-2 pr-1 hover:opacity-80 transition-opacity"
+            >
+              <span className="text-[10px] text-slate-400 block">FD & RD</span>
+              <span className="text-xs sm:text-sm font-bold font-mono text-cyan-300">
+                ₹{Math.round(globalWealthSummary.fdValuation + globalWealthSummary.rdValuation).toLocaleString('en-IN')}
+              </span>
+            </button>
+          )}
+          {showInsurance && (
+            <button
+              type="button"
+              onClick={() => setActiveTab('insurance')}
+              className="text-left pl-2 hover:opacity-80 transition-opacity"
+            >
+              <span className="text-[10px] text-slate-400 block">Insurance</span>
+              <span className="text-xs sm:text-sm font-bold font-mono text-teal-300">
+                ₹{Math.round(globalWealthSummary.insuranceCover).toLocaleString('en-IN')}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 15-DAY MATURITY & RENEWAL WARNING BANNER */}
@@ -194,62 +222,6 @@ export default function DashboardOverview() {
           </div>
         </div>
       )}
-
-      {/* Global Net Worth Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-        
-        {/* Mutual Funds Valuation Card */}
-        {showMF && <div
-          onClick={() => setActiveTab('mf')}
-          className="mobile-card-glass hover:border-emerald-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
-        >
-          <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Mutual Funds</span>
-            <TrendingUp className="w-3.5 h-3.5 text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-          <div className="text-base sm:text-xl font-black font-mono text-emerald-400">
-            ₹{Math.round(globalWealthSummary.mfValuation).toLocaleString('en-IN')}
-          </div>
-          <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">
-            {holdings.length} Active Schemes →
-          </span>
-        </div>}
-
-        {/* FD & RD Valuation Card */}
-        {showFDRD && <div
-          onClick={() => setActiveTab('fdrd')}
-          className="mobile-card-glass hover:border-cyan-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
-        >
-          <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">FD & RD Value</span>
-            <Landmark className="w-3.5 h-3.5 text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-          <div className="text-base sm:text-xl font-black font-mono text-cyan-300">
-            ₹{Math.round(globalWealthSummary.fdValuation + globalWealthSummary.rdValuation).toLocaleString('en-IN')}
-          </div>
-          <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">
-            Deposits + interest →
-          </span>
-        </div>}
-
-        {/* Insurance Cover Card */}
-        {showInsurance && <div
-          onClick={() => setActiveTab('insurance')}
-          className="mobile-card-glass hover:border-teal-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group col-span-2 lg:col-span-1"
-        >
-          <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-teal-400">Insurance Cover</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-400 group-hover:translate-x-0.5 transition-transform" />
-          </div>
-          <div className="text-base sm:text-xl font-black font-mono text-teal-300">
-            ₹{Math.round(globalWealthSummary.insuranceCover).toLocaleString('en-IN')}
-          </div>
-          <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">
-            Total Sum Assured →
-          </span>
-        </div>}
-
-      </div>
 
       {/* Asset Allocation & Performance Charts */}
       {showMF && (

@@ -48,34 +48,17 @@
   touch-action: pan-y !important;
 }
 
-/* FinTech Glassmorphic Cards & Hero Obsidian Card */
+/* FinTech Clean Flat Surfaces (Groww-inspired) */
 .mobile-card-glass {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(51, 65, 85, 0.5);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  background: #111622;
+  border: 1px solid rgba(30, 41, 59, 0.9);
 }
 
 .obsidian-hero-card {
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.8) 50%, rgba(13, 148, 136, 0.15) 100%);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(51, 65, 85, 0.7);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  background: linear-gradient(180deg, #131a29 0%, #0f1420 100%);
+  border: 1px solid rgba(30, 41, 59, 0.95);
   position: relative;
   overflow: hidden;
-}
-
-.obsidian-hero-card::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -30%;
-  width: 250px;
-  height: 250px;
-  background: radial-gradient(circle, rgba(16, 185, 129, 0.18) 0%, rgba(0, 0, 0, 0) 70%);
-  pointer-events: none;
 }
 
 /* Active State Micro-Animations */
