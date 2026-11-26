@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
-import { parseDDMMYYYY } from '../utils/dateUtils.js';
+import { parseDDMMYYYY, toInputDateFormat } from '../utils/dateUtils.js';
+import { transactionsToCSV, parseTransactionsCSV } from '../utils/csvUtils.js';
 import {
   ListOrdered,
   Search,
@@ -8,11 +9,22 @@ import {
   PlusCircle,
   Edit2,
   Trash2,
-  Tag
+  Tag,
+  Download,
+  Upload
 } from 'lucide-react';
 
 export default function TransactionList({ onOpenAddTx, onEditTx }) {
-  const { transactions, deleteTransaction } = usePortfolio();
+  const {
+    transactions,
+    deleteTransaction,
+    bulkAddTransactions,
+    accounts,
+    activeAccountId,
+    showToast
+  } = usePortfolio();
+
+  const fileInputRef = useRef(null);
 
   const [searchFilter, setSearchFilter] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL');
@@ -37,34 +49,71 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
     return 0;
   });
 
+  const handleExportCSV = () => {
+    if (filteredTxs.length === 0) {
+      showToast('No orders to export', 'info');
+      return;
+    }
+    const csv = transactionsToCSV(filteredTxs, accounts);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mf-orders-${toInputDateFormat(new Date())}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported ${filteredTxs.length} order(s) to CSV`);
+  };
+
+  const handleImportCSV = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
+      const fallbackAcc = activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId;
+      const { validRows, errors } = parseTransactionsCSV(evt.target?.result, accounts, fallbackAcc);
+      if (validRows.length === 0) {
+        showToast(errors[0] || 'No valid rows found in CSV', 'error');
+        return;
+      }
+      const ok = bulkAddTransactions(validRows);
+      if (ok && errors.length > 0) {
+        showToast(`Synced ${validRows.length} rows (${errors.length} skipped)`, 'info');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       
-      {/* Search & Filter Header */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+      {/* Search, Filter & CSV Bar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 bg-[#111622] border border-slate-800/90 rounded-2xl p-2.5 sm:p-3">
         
         {/* Search Input */}
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
           <input
             type="text"
-            placeholder="Filter transactions..."
+            placeholder="Filter orders..."
             value={searchFilter}
             onChange={(e) => setSearchFilter(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-slate-200 placeholder-slate-400 focus:outline-none"
+            className="w-full pl-8 pr-3 py-1.5 bg-slate-900 border border-slate-800 rounded-xl text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
           />
         </div>
 
-        {/* Filters */}
-        <div className="flex items-center justify-between sm:justify-start gap-2">
-          <div className="flex items-center gap-1 bg-slate-800 p-1 rounded-xl">
+        {/* Filters & CSV Actions */}
+        <div className="flex items-center justify-between sm:justify-start gap-1.5 flex-wrap">
+          <div className="flex items-center gap-0.5 bg-slate-900 p-0.5 rounded-xl border border-slate-800">
             {['ALL', 'BUY', 'SELL'].map(t => (
               <button
                 key={t}
                 onClick={() => setTypeFilter(t)}
-                className={`px-2.5 py-1 text-xs font-semibold rounded-lg transition-colors active-press ${
+                className={`px-2 py-1 text-[11px] font-semibold rounded-lg transition-colors active-press ${
                   typeFilter === t
-                    ? 'bg-slate-700 text-emerald-400 border border-emerald-500/30'
+                    ? 'bg-emerald-500 text-slate-950 font-bold'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -76,78 +125,91 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            className="bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none"
+            className="bg-slate-900 border border-slate-800 rounded-xl px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none"
           >
             <option value="date_desc">Newest</option>
             <option value="date_asc">Oldest</option>
             <option value="amount_desc">Highest ₹</option>
           </select>
+
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            title="Export orders as CSV"
+            className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-[11px] font-bold flex items-center gap-1 active-press"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>CSV</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            title="Bulk update existing (by id) & insert new orders from CSV"
+            className="px-2.5 py-1.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold flex items-center gap-1 active-press"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            <span>Import</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleImportCSV}
+            className="hidden"
+          />
         </div>
 
       </div>
 
-      {/* MOBILE CARD VIEW (< 640px) */}
-      <div className="space-y-3 sm:hidden">
+      {/* MOBILE FLAT LIST VIEW (< 640px) */}
+      <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden divide-y divide-slate-800/70 sm:hidden">
         {filteredTxs.length === 0 ? (
-          <div className="p-8 text-center text-slate-500 text-xs mobile-card-glass rounded-2xl">
+          <div className="p-6 text-center text-slate-500 text-xs">
             No transactions found.
           </div>
         ) : (
           filteredTxs.map((tx) => (
-            <div key={tx.id} className="mobile-card-glass rounded-2xl p-4 space-y-2">
+            <div key={tx.id} className="px-3.5 py-2.5 space-y-1">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="text-[10px] font-mono text-slate-400 block">{tx.date}</span>
-                  <h4 className="text-xs font-bold text-slate-100 line-clamp-2 mt-0.5">{tx.schemeName}</h4>
+                <div className="min-w-0 flex-1">
+                  <h4 className="text-[13px] font-semibold text-slate-100 truncate">{tx.schemeName}</h4>
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-slate-400 mt-0.5">
+                    <span>{tx.date}</span>
+                    <span>•</span>
+                    <span className={tx.type === 'SELL' ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold'}>{tx.type}</span>
+                    <span>•</span>
+                    <span>{parseFloat(tx.units).toFixed(3)}u @ ₹{parseFloat(tx.nav).toFixed(2)}</span>
+                  </div>
                 </div>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                  tx.type === 'SELL'
-                    ? 'bg-rose-500/20 text-rose-400 border-rose-500/30'
-                    : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
-                }`}>
-                  {tx.type}
-                </span>
-              </div>
-
-              <div className="flex items-center justify-between bg-slate-900/60 rounded-xl p-2.5 border border-slate-800 text-xs font-mono">
-                <div>
-                  <span className="text-[10px] text-slate-500 block">Total Amount</span>
-                  <span className="font-extrabold text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-slate-500 block">NAV</span>
-                  <span className="text-slate-200">₹{parseFloat(tx.nav).toFixed(2)}</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-slate-500 block">Units</span>
-                  <span className="text-cyan-400 font-bold">{parseFloat(tx.units).toFixed(3)}</span>
+                <div className="text-right flex-shrink-0 font-mono">
+                  <div className="text-[13px] font-bold text-white">₹{Math.round(tx.amount).toLocaleString('en-IN')}</div>
+                  <div className="flex items-center justify-end gap-2 mt-0.5">
+                    <button
+                      onClick={() => onEditTx(tx)}
+                      className="text-[10px] font-semibold text-slate-400 hover:text-white"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (window.confirm(`Delete ${tx.type} transaction for ${tx.schemeName}?`)) {
+                          deleteTransaction(tx.id);
+                        }
+                      }}
+                      className="text-[10px] font-semibold text-rose-400 hover:underline"
+                    >
+                      Del
+                    </button>
+                  </div>
                 </div>
               </div>
 
               {tx.notes && (
-                <div className="text-[10px] text-amber-300 bg-amber-500/10 px-2 py-1 rounded border border-amber-500/20 flex items-center gap-1">
-                  <Tag className="w-3 h-3" /> {tx.notes}
+                <div className="text-[10px] text-amber-300/90 flex items-center gap-1">
+                  <Tag className="w-2.5 h-2.5" /> {tx.notes}
                 </div>
               )}
-
-              <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-800/80">
-                <button
-                  onClick={() => onEditTx(tx)}
-                  className="px-3 py-1 rounded-xl bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold active-press"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => {
-                    if (window.confirm(`Delete ${tx.type} transaction for ${tx.schemeName}?`)) {
-                      deleteTransaction(tx.id);
-                    }
-                  }}
-                  className="px-3 py-1 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20 text-xs font-semibold active-press"
-                >
-                  Delete
-                </button>
-              </div>
             </div>
           ))
         )}

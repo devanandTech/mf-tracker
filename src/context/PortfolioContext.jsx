@@ -394,6 +394,50 @@ export function PortfolioProvider({ children }) {
     return true;
   };
 
+  const bulkAddTransactions = (txList = []) => {
+    if (!Array.isArray(txList) || txList.length === 0) return false;
+    const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
+    const baseTime = Date.now();
+    const updatesById = new Map();
+    const inserts = [];
+
+    const existingIds = new Set(transactions.map(t => t.id));
+
+    txList.forEach((txData, idx) => {
+      const normalized = {
+        accountId: txData.accountId || (activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId),
+        ...txData,
+        schemeCode: parseInt(txData.schemeCode, 10),
+        amount: parseFloat(txData.amount),
+        nav: parseFloat(txData.nav),
+        units: parseFloat(txData.units)
+      };
+
+      if (normalized.id && existingIds.has(normalized.id)) {
+        updatesById.set(normalized.id, normalized);
+      } else {
+        inserts.push({
+          ...normalized,
+          id: normalized.id || `tx_csv_${baseTime}_${idx}_${Math.random().toString(36).slice(2, 6)}`
+        });
+      }
+    });
+
+    const merged = [
+      ...inserts,
+      ...transactions.map(t => (updatesById.has(t.id) ? { ...t, ...updatesById.get(t.id) } : t))
+    ];
+
+    if (introducesOversell(transactions, merged)) {
+      showToast('CSV import rejected: a SELL row redeems more units than held on that date', 'error');
+      return false;
+    }
+
+    setTransactions(merged);
+    showToast(`CSV synced: ${updatesById.size} updated, ${inserts.length} added`);
+    return true;
+  };
+
   const editTransaction = (updatedTx) => {
     const next = transactions.map(t => t.id === updatedTx.id ? updatedTx : t);
     if (introducesOversell(transactions, next)) {
@@ -811,6 +855,7 @@ export function PortfolioProvider({ children }) {
         upcomingAlerts,
         globalWealthSummary,
         addTransaction,
+        bulkAddTransactions,
         editTransaction,
         deleteTransaction,
         addFD,
