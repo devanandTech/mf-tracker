@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { searchSchemes } from '../api/mfApi.js';
 import { formatSyncTime } from '../utils/dateUtils.js';
+import AccountMultiSelect from './AccountMultiSelect.jsx';
 import {
   TrendingUp,
   LineChart,
@@ -31,8 +32,6 @@ export default function Navbar({ onOpenAddTx, onOpenSchemeModal }) {
     activeTab,
     setActiveTab,
     accounts,
-    activeAccountId,
-    setActiveAccountId,
     isOffline,
     isSyncing,
     lastSyncedAt,
@@ -148,20 +147,11 @@ export default function Navbar({ onOpenAddTx, onOpenSchemeModal }) {
               </div>
             </div>
 
-            {/* Master Account Switcher Dropdown */}
-            <div className="relative min-w-0 max-w-[110px] xs:max-w-[140px] sm:max-w-[200px]">
-              <select
-                value={activeAccountId}
-                onChange={(e) => setActiveAccountId(e.target.value)}
-                className="w-full truncate bg-slate-800 border border-slate-700 text-slate-200 rounded-xl text-xs font-bold px-2 py-1.5 focus:outline-none focus:border-emerald-500"
-              >
-                {accounts.map(acc => (
-                  <option key={acc.id} value={acc.id}>
-                    {acc.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Master Account Multi-Select Dropdown */}
+            <AccountMultiSelect
+              className="min-w-0 max-w-[125px] xs:max-w-[150px] sm:max-w-[200px]"
+              buttonClassName="bg-slate-800 border border-slate-700 text-slate-200 rounded-xl text-xs font-bold px-2.5 py-1.5 hover:border-slate-600 focus:border-emerald-500"
+            />
 
             {/* Desktop Search Autocomplete */}
             <div className="hidden md:block flex-1 max-w-xs lg:max-w-sm relative" ref={dropdownRef}>

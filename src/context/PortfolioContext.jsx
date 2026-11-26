@@ -69,7 +69,20 @@ function normalizeImportedTransactions(list) {
 export function PortfolioProvider({ children }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [accounts, setAccounts] = useState(DEFAULT_ACCOUNTS);
-  const [activeAccountId, setActiveAccountId] = useState('acc_all');
+  const [selectedAccountIds, setSelectedAccountIds] = useState([]);
+  const activeAccountId = selectedAccountIds.length === 1 ? selectedAccountIds[0] : 'acc_all';
+  const setActiveAccountId = (id) => {
+    setSelectedAccountIds(!id || id === 'acc_all' ? [] : [id]);
+  };
+  const toggleAccountSelection = (id) => {
+    if (!id || id === 'acc_all') {
+      setSelectedAccountIds([]);
+      return;
+    }
+    setSelectedAccountIds(prev => (
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
+    ));
+  };
   const [entityFilter, setEntityFilter] = useState('ALL'); // 'ALL' | 'MF' | 'FDRD' | 'INSURANCE'
   
   const [transactions, setTransactions] = useState([]);
@@ -240,27 +253,29 @@ export function PortfolioProvider({ children }) {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
-  // Filter transactions by active account
+  // Filter transactions by selected accounts
   const filteredTransactions = useMemo(() => {
-    if (activeAccountId === 'acc_all') return transactions;
-    return transactions.filter(t => t.accountId === activeAccountId || (!t.accountId && activeAccountId === 'acc_groww'));
-  }, [transactions, activeAccountId]);
+    if (selectedAccountIds.length === 0) return transactions;
+    return transactions.filter(t =>
+      selectedAccountIds.includes(t.accountId) || (!t.accountId && selectedAccountIds.includes('acc_groww'))
+    );
+  }, [transactions, selectedAccountIds]);
 
-  // Filter FDs, RDs, Insurances by active account
+  // Filter FDs, RDs, Insurances by selected accounts
   const filteredFds = useMemo(() => {
-    if (activeAccountId === 'acc_all') return fds;
-    return fds.filter(f => f.accountId === activeAccountId);
-  }, [fds, activeAccountId]);
+    if (selectedAccountIds.length === 0) return fds;
+    return fds.filter(f => selectedAccountIds.includes(f.accountId));
+  }, [fds, selectedAccountIds]);
 
   const filteredRds = useMemo(() => {
-    if (activeAccountId === 'acc_all') return rds;
-    return rds.filter(r => r.accountId === activeAccountId);
-  }, [rds, activeAccountId]);
+    if (selectedAccountIds.length === 0) return rds;
+    return rds.filter(r => selectedAccountIds.includes(r.accountId));
+  }, [rds, selectedAccountIds]);
 
   const filteredInsurances = useMemo(() => {
-    if (activeAccountId === 'acc_all') return insurances;
-    return insurances.filter(i => i.accountId === activeAccountId);
-  }, [insurances, activeAccountId]);
+    if (selectedAccountIds.length === 0) return insurances;
+    return insurances.filter(i => selectedAccountIds.includes(i.accountId));
+  }, [insurances, selectedAccountIds]);
 
   // Compute MF holdings & summary
   const allHoldings = useMemo(() => {
@@ -470,7 +485,7 @@ export function PortfolioProvider({ children }) {
   // Account Management CRUD
   const addAccount = (name, broker) => {
     const newAcc = {
-      id: `acc_${Date.now()}`,
+      id: `acc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       name,
       broker: broker || 'Custom',
       isDefault: false
@@ -498,7 +513,7 @@ export function PortfolioProvider({ children }) {
       return;
     }
     setAccounts(prev => prev.filter(a => a.id !== id));
-    if (activeAccountId === id) setActiveAccountId('acc_all');
+    setSelectedAccountIds(prev => prev.filter(item => item !== id));
     showToast('Account removed', 'info');
   };
 
@@ -775,6 +790,9 @@ export function PortfolioProvider({ children }) {
         accounts,
         activeAccountId,
         setActiveAccountId,
+        selectedAccountIds,
+        setSelectedAccountIds,
+        toggleAccountSelection,
         entityFilter,
         setEntityFilter,
         addAccount,

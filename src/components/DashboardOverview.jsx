@@ -3,6 +3,7 @@ import { usePortfolio } from '../context/PortfolioContext.jsx';
 import PortfolioSummary from './PortfolioSummary.jsx';
 import PortfolioChart from './PortfolioChart.jsx';
 import BrokerPortfolioChart from './BrokerPortfolioChart.jsx';
+import AccountMultiSelect from './AccountMultiSelect.jsx';
 import {
   TrendingUp,
   AlertTriangle,
@@ -25,15 +26,18 @@ export default function DashboardOverview() {
     upcomingAlerts,
     globalWealthSummary,
     accounts,
-    activeAccountId,
-    setActiveAccountId,
+    selectedAccountIds,
     entityFilter,
     setEntityFilter,
     setActiveTab,
     holdings
   } = usePortfolio();
 
-  const activeAccountObj = accounts.find(a => a.id === activeAccountId) || { name: 'All Accounts' };
+  const selectedAccountLabel = selectedAccountIds.length === 0
+    ? 'All Accounts'
+    : selectedAccountIds.length === 1
+      ? (accounts.find(a => a.id === selectedAccountIds[0])?.name || '1 Account')
+      : `${selectedAccountIds.length} Accounts`;
 
   const showMF = entityFilter === 'ALL' || entityFilter === 'MF';
   const showFDRD = entityFilter === 'ALL' || entityFilter === 'FDRD';
@@ -63,17 +67,11 @@ export default function DashboardOverview() {
           <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <Filter className="w-3.5 h-3.5" />
           </div>
-          <div>
+          <div className="min-w-0">
             <span className="text-[9px] text-slate-400 font-bold block uppercase">Portfolio View</span>
-            <select
-              value={activeAccountId}
-              onChange={(e) => setActiveAccountId(e.target.value)}
-              className="bg-transparent text-slate-100 font-extrabold text-xs sm:text-sm focus:outline-none cursor-pointer"
-            >
-              {accounts.map(acc => (
-                <option key={acc.id} value={acc.id} className="bg-slate-900 text-slate-100">{acc.name}</option>
-              ))}
-            </select>
+            <AccountMultiSelect
+              buttonClassName="text-slate-100 font-extrabold text-xs sm:text-sm py-0.5"
+            />
           </div>
         </div>
 
@@ -107,7 +105,7 @@ export default function DashboardOverview() {
               <span className="px-2 py-0.2 rounded-md text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                 {isInsuranceOnly ? 'Total Insurance Cover' : entityFilter === 'ALL' ? 'Live Net Worth' : 'Current Value'}
               </span>
-              <span className="text-[11px] text-slate-400 font-semibold">• {activeAccountObj.name}</span>
+              <span className="text-[11px] text-slate-400 font-semibold">• {selectedAccountLabel}</span>
             </div>
             <h1 className="text-xl sm:text-4xl font-black font-mono text-white tracking-tight mt-0.5 sm:mt-1">
               ₹{Math.round(heroValue).toLocaleString('en-IN')}
