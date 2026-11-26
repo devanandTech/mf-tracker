@@ -1,11 +1,10 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
-import { findNAVForDate, formatDate, formatSyncTime } from '../utils/dateUtils.js';
+import { findNAVForDate, formatDate } from '../utils/dateUtils.js';
 import {
   Star,
   Search,
   Trash2,
-  RefreshCw,
   Calendar
 } from 'lucide-react';
 
@@ -14,13 +13,9 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
     watchlist,
     removeFromWatchlist,
     schemeDetailsMap,
-    lastSyncedAt,
     loadingDetails,
-    isSyncing,
-    syncLiveData
+    isSyncing
   } = usePortfolio();
-
-  const lastSyncedLabel = formatSyncTime(lastSyncedAt);
 
   // Helper for default 6 months ago date in local YYYY-MM-DD
   const get6MonthsAgoStr = () => {
@@ -33,6 +28,18 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
   };
 
   const [query, setQuery] = useState('');
+  const [showDatePopover, setShowDatePopover] = useState(false);
+  const datePopoverRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (datePopoverRef.current && !datePopoverRef.current.contains(e.target)) {
+        setShowDatePopover(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   // Custom From & To dates (defaults From date to 6 months ago)
   const [customStartDate, setCustomStartDate] = useState(() => {
@@ -60,66 +67,78 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
   return (
     <div className="space-y-2.5 sm:space-y-3">
       
-      {/* Flat Groww-Style Controls Bar */}
-      <div className="bg-[#111622] border border-slate-800/90 rounded-2xl p-3 space-y-2">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h2 className="text-sm font-bold text-white flex items-center gap-1.5">
-              <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              Watchlist <span className="text-xs font-mono text-slate-400">({watchlist.length})</span>
-            </h2>
-            {lastSyncedLabel && (
-              <span className="text-[10px] text-slate-500 font-mono">
-                • Synced {lastSyncedLabel}
-              </span>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={syncLiveData}
-              disabled={isSyncing}
-              title="Force refresh live NAVs from api.mfapi.in"
-              className="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 disabled:opacity-50 text-emerald-400 border border-slate-700/80 text-xs font-bold flex items-center gap-1.5 flex-shrink-0 transition-colors active-press"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-              <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync'}</span>
-            </button>
-
-            <div className="flex-1 sm:w-64 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Filter watchlist..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-slate-900/90 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
-              />
-            </div>
-          </div>
+      {/* Compact Single-Row Watchlist Bar (Search + Date Popup) */}
+      <div className="bg-[#111622] border border-slate-800/90 rounded-2xl p-2.5 sm:p-3 flex items-center gap-2">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+          <span className="text-xs font-bold text-white hidden sm:inline">Watchlist</span>
+          <span className="text-[11px] font-mono text-slate-400">({watchlist.length})</span>
         </div>
 
-        {/* Inline Custom Period Filter */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70 text-[11px]">
-          <span className="text-slate-400 font-medium flex items-center gap-1">
-            <Calendar className="w-3 h-3 text-slate-500" /> Custom Period
-          </span>
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              value={customStartDate}
-              onChange={(e) => handleStartDateChange(e.target.value)}
-              className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-0.5 text-slate-200 focus:outline-none text-[10px] font-mono"
-            />
-            <span className="text-slate-600">→</span>
-            <input
-              type="date"
-              placeholder="Today"
-              value={customEndDate}
-              onChange={(e) => setCustomEndDate(e.target.value)}
-              className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-0.5 text-slate-200 focus:outline-none text-[10px] font-mono"
-            />
-          </div>
+        <div className="flex-1 relative min-w-0">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+          <input
+            type="text"
+            placeholder="Filter watchlist..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 bg-slate-900/90 border border-slate-800 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+          />
+        </div>
+
+        {/* Custom Period Popover Trigger */}
+        <div className="relative flex-shrink-0" ref={datePopoverRef}>
+          <button
+            type="button"
+            onClick={() => setShowDatePopover(prev => !prev)}
+            title="Custom return date range"
+            className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors active-press ${
+              showDatePopover
+                ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+                : 'bg-slate-900 border-slate-800 text-slate-300 hover:border-slate-700'
+            }`}
+          >
+            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline font-mono text-[11px]">{formatDate(customStartDate)}</span>
+          </button>
+
+          {showDatePopover && (
+            <div className="absolute right-0 top-full mt-1.5 w-64 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl p-3 z-50 space-y-2.5">
+              <div className="text-[11px] font-bold text-slate-200 flex items-center justify-between">
+                <span>Custom Return Period</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleStartDateChange(get6MonthsAgoStr());
+                    setCustomEndDate('');
+                  }}
+                  className="text-[10px] text-emerald-400 hover:underline font-semibold"
+                >
+                  Reset 6M
+                </button>
+              </div>
+              <div className="space-y-1.5 text-[11px]">
+                <label className="block text-slate-400">
+                  From
+                  <input
+                    type="date"
+                    value={customStartDate}
+                    onChange={(e) => handleStartDateChange(e.target.value)}
+                    className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none font-mono"
+                  />
+                </label>
+                <label className="block text-slate-400">
+                  To (blank = latest)
+                  <input
+                    type="date"
+                    value={customEndDate}
+                    onChange={(e) => setCustomEndDate(e.target.value)}
+                    className="mt-1 w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1 text-slate-200 focus:outline-none font-mono"
+                  />
+                </label>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

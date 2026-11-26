@@ -7,14 +7,12 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
-  BarChart,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip
 } from 'recharts';
-import { TrendingUp, BarChart3 } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 
 export default function BrokerPortfolioChart() {
   // transactions / holdings already follow the Portfolio View account and AMC filter,
@@ -23,7 +21,6 @@ export default function BrokerPortfolioChart() {
 
   const [selectedSchemeCode, setSelectedSchemeCode] = useState('all_schemes');
   const [timeframe, setTimeframe] = useState('ALL'); // '1M' | '3M' | '6M' | '1Y' | 'ALL'
-  const [chartStyle, setChartStyle] = useState('line'); // 'line' | 'bar'
 
   // A scheme that was fully redeemed or filtered out falls back to the whole portfolio
   const activeSchemeCode = holdings.some(h => String(h.schemeCode) === String(selectedSchemeCode))
@@ -127,36 +124,6 @@ export default function BrokerPortfolioChart() {
             </select>
           </div>
 
-          {/* Line / Bar Toggle */}
-          <div className="flex items-center bg-slate-800/90 p-0.5 rounded-xl border border-slate-700/80">
-            <button
-              type="button"
-              onClick={() => setChartStyle('line')}
-              title="Line / Area Curve"
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1 transition-all ${
-                chartStyle === 'line'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <TrendingUp className="w-3 h-3" />
-              <span>Line</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartStyle('bar')}
-              title="Bar Chart"
-              className={`px-2 py-0.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1 transition-all ${
-                chartStyle === 'bar'
-                  ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              <BarChart3 className="w-3 h-3" />
-              <span>Bar</span>
-            </button>
-          </div>
-
           {/* Timeframe Buttons */}
           <div className="flex items-center bg-slate-800/90 p-0.5 rounded-xl border border-slate-700/80">
             {['1M', '3M', '6M', '1Y', 'ALL'].map(tf => (
@@ -214,7 +181,7 @@ export default function BrokerPortfolioChart() {
         </div>
       </div>
 
-      {/* Recharts Area / Bar Chart */}
+      {/* Recharts Area Chart */}
       {chartData.length === 0 ? (
         <div className="h-56 flex items-center justify-center text-slate-500 text-xs text-center px-4">
           No investment history found for the selected filter combination. Record transactions to view your growth curve.
@@ -222,74 +189,46 @@ export default function BrokerPortfolioChart() {
       ) : (
         <div className="h-56 sm:h-64 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            {chartStyle === 'bar' ? (
-              <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-                <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10 }} minTickGap={32} />
-                <YAxis
-                  stroke="#64748b"
-                  tick={{ fontSize: 10 }}
-                  width={52}
-                  tickFormatter={formatCompactINR}
-                />
-                <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(30, 41, 59, 0.4)' }} />
-                <Bar
-                  dataKey="invested"
-                  name="Invested Amount"
-                  fill="#06b6d4"
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={18}
-                />
-                <Bar
-                  dataKey="valuation"
-                  name="Current Valuation"
-                  fill="#10b981"
-                  radius={[3, 3, 0, 0]}
-                  maxBarSize={18}
-                />
-              </BarChart>
-            ) : (
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                  </linearGradient>
-                  <linearGradient id="invGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10 }} minTickGap={32} />
-                <YAxis
-                  stroke="#64748b"
-                  tick={{ fontSize: 10 }}
-                  width={52}
-                  tickFormatter={formatCompactINR}
-                />
-                <Tooltip content={<CustomTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="valuation"
-                  name="Current Valuation"
-                  stroke="#10b981"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#valGrad)"
-                />
-                <Area
-                  type="stepAfter"
-                  dataKey="invested"
-                  name="Invested Amount"
-                  stroke="#06b6d4"
-                  strokeWidth={2}
-                  strokeDasharray="4 4"
-                  fillOpacity={1}
-                  fill="url(#invGrad)"
-                />
-              </AreaChart>
-            )}
+            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id="valGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.4} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
+                </linearGradient>
+                <linearGradient id="invGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 10 }} minTickGap={32} />
+              <YAxis
+                stroke="#64748b"
+                tick={{ fontSize: 10 }}
+                width={52}
+                tickFormatter={formatCompactINR}
+              />
+              <Tooltip content={<CustomTooltip />} />
+              <Area
+                type="monotone"
+                dataKey="valuation"
+                name="Current Valuation"
+                stroke="#10b981"
+                strokeWidth={3}
+                fillOpacity={1}
+                fill="url(#valGrad)"
+              />
+              <Area
+                type="stepAfter"
+                dataKey="invested"
+                name="Invested Amount"
+                stroke="#06b6d4"
+                strokeWidth={2}
+                strokeDasharray="4 4"
+                fillOpacity={1}
+                fill="url(#invGrad)"
+              />
+            </AreaChart>
           </ResponsiveContainer>
         </div>
       )}

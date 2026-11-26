@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { PortfolioProvider, usePortfolio } from './context/PortfolioContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import DashboardOverview from './components/DashboardOverview.jsx';
@@ -20,7 +20,8 @@ import {
   ExternalLink,
   LineChart,
   Star,
-  ListOrdered
+  ListOrdered,
+  Search
 } from 'lucide-react';
 
 function DashboardContent() {
@@ -32,7 +33,38 @@ function DashboardContent() {
     toastMessage
   } = usePortfolio();
 
-  const [mfSubTab, setMfSubTab] = useState('holdings'); // 'holdings' | 'watchlist' | 'orders'
+  const [mfSubTab, setMfSubTab] = useState('holdings'); // 'holdings' | 'watchlist' | 'orders' | 'analytics'
+  const [holdingSearch, setHoldingSearch] = useState('');
+  const [holdingPnlFilter, setHoldingPnlFilter] = useState('ALL'); // 'ALL' | 'PROFIT' | 'LOSS'
+  const [holdingSortBy, setHoldingSortBy] = useState('val_desc'); // 'val_desc' | 'inv_desc' | 'ret_desc' | 'pct_desc' | 'day_desc' | 'name_asc'
+
+  const filteredHoldings = useMemo(() => {
+    const q = holdingSearch.trim().toLowerCase();
+    return holdings
+      .filter(h => {
+        if (q && !(h.schemeName || '').toLowerCase().includes(q) && !(h.fundHouse || '').toLowerCase().includes(q)) {
+          return false;
+        }
+        if (holdingPnlFilter === 'PROFIT') return h.totalReturnINR >= 0;
+        if (holdingPnlFilter === 'LOSS') return h.totalReturnINR < 0;
+        return true;
+      })
+      .sort((a, b) => {
+        switch (holdingSortBy) {
+          case 'inv_desc': return b.totalInvested - a.totalInvested;
+          case 'ret_desc': return b.totalReturnINR - a.totalReturnINR;
+          case 'pct_desc': return b.totalReturnPct - a.totalReturnPct;
+          case 'day_desc': {
+            const pa = a.prevValuation > 0 ? (a.todayGain / a.prevValuation) : 0;
+            const pb = b.prevValuation > 0 ? (b.todayGain / b.prevValuation) : 0;
+            return pb - pa;
+          }
+          case 'name_asc': return (a.schemeName || '').localeCompare(b.schemeName || '');
+          case 'val_desc':
+          default: return b.currentValuation - a.currentValuation;
+        }
+      });
+  }, [holdings, holdingSearch, holdingPnlFilter, holdingSortBy]);
 
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [addTxInitialScheme, setAddTxInitialScheme] = useState({ name: '', code: null, type: 'BUY' });
@@ -118,9 +150,9 @@ function DashboardContent() {
                 <PortfolioSummary />
 
                 <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-800/80">
+                  <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3 border-b border-slate-800/80">
                     <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                      Holdings <span className="text-xs font-mono text-slate-400">({holdings.length})</span>
+                      Holdings <span className="text-xs font-mono text-slate-400">({filteredHoldings.length})</span>
                     </h3>
                     <button
                       onClick={() => handleOpenAddTx()}
@@ -131,14 +163,62 @@ function DashboardContent() {
                     </button>
                   </div>
 
+                  {/* Holdings Filter & Sort Bar */}
+                  <div className="px-3 py-2 border-b border-slate-800/70 flex flex-wrap items-center gap-1.5 bg-slate-950/30">
+                    <div className="relative flex-1 min-w-[130px]">
+                      <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                      <input
+                        type="text"
+                        placeholder="Filter funds..."
+                        value={holdingSearch}
+                        onChange={(e) => setHoldingSearch(e.target.value)}
+                        className="w-full pl-8 pr-2.5 py-1 bg-slate-900 border border-slate-800 rounded-lg text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      />
+                    </div>
+                    <div className="flex items-center gap-0.5 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+                      {[
+                        { id: 'ALL', label: 'All' },
+                        { id: 'PROFIT', label: 'Profit' },
+                        { id: 'LOSS', label: 'Loss' }
+                      ].map(f => (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => setHoldingPnlFilter(f.id)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold transition-colors ${
+                            holdingPnlFilter === f.id
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'text-slate-400 hover:text-slate-200'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      ))}
+                    </div>
+                    <select
+                      value={holdingSortBy}
+                      onChange={(e) => setHoldingSortBy(e.target.value)}
+                      className="bg-slate-900 border border-slate-800 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none"
+                    >
+                      <option value="val_desc">Value (High)</option>
+                      <option value="inv_desc">Invested (High)</option>
+                      <option value="ret_desc">Returns ₹</option>
+                      <option value="pct_desc">Returns %</option>
+                      <option value="day_desc">1D Change %</option>
+                      <option value="name_asc">Name (A-Z)</option>
+                    </select>
+                  </div>
+
                   {/* MOBILE GROWW-STYLE FLAT LIST (<640px) */}
                   <div className="divide-y divide-slate-800/70 sm:hidden">
-                    {holdings.length === 0 ? (
+                    {filteredHoldings.length === 0 ? (
                       <div className="text-center py-6 text-slate-500 text-xs">
-                        No active mutual fund holdings. Tap "Add Tx" to record transactions.
+                        {holdings.length === 0
+                          ? 'No active mutual fund holdings. Tap "Add Tx" to record transactions.'
+                          : 'No holdings match the current filter.'}
                       </div>
                     ) : (
-                      holdings.map((h) => (
+                      filteredHoldings.map((h) => (
                         <div
                           key={h.schemeCode}
                           className="px-3.5 py-2.5 hover:bg-slate-800/30 transition-colors active-press"
@@ -212,7 +292,7 @@ function DashboardContent() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-700/50">
-                        {holdings.map((h) => (
+                        {filteredHoldings.map((h) => (
                           <tr key={h.schemeCode} className="hover:bg-slate-700/40 transition-colors">
                             <td className="py-3 px-4 font-semibold text-slate-100 max-w-[240px] truncate">
                               <div className="truncate font-bold text-xs">{h.schemeName}</div>
