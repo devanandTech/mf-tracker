@@ -9,8 +9,36 @@ import {
   Search,
   Loader2,
   PlusCircle,
-  AlertTriangle
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
+
+const TX_DRAFT_STORAGE_KEY = 'mf_tx_add_draft_v1';
+
+function loadTxDraft() {
+  try {
+    const raw = localStorage.getItem(TX_DRAFT_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveTxDraft(draft) {
+  try {
+    localStorage.setItem(TX_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota / privacy-mode errors
+  }
+}
+
+function clearTxDraft() {
+  try {
+    localStorage.removeItem(TX_DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 const REDEEM_SHORTCUTS = [
   { label: '25%', fraction: 0.25 },
@@ -134,24 +162,88 @@ export default function TransactionModal({ isOpen, onClose, initialSchemeName = 
       setNotes(editTxData.notes || '');
     } else {
       const today = toInputDateFormat(new Date());
-      setSelectedAccountId(activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId);
-      setTxType(initialType || 'BUY');
-      setDateStr(today);
-      setNav('');
-      setAmount('');
-      setUnits('');
-      setNotes('');
+      const draft = loadTxDraft();
+      const fallbackAccId = activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId;
+      const draftAccValid = draft?.selectedAccountId && accounts.some(a => a.id === draft.selectedAccountId);
+
+      setSelectedAccountId(draftAccValid ? draft.selectedAccountId : fallbackAccId);
+      setSellMode(draft?.sellMode === 'AMOUNT' ? 'AMOUNT' : 'UNITS');
+
       if (initialSchemeCode && initialSchemeName) {
+        // Explicit scheme launch (e.g. Buy/Redeem from Holdings or Watchlist): keep user's last amount/date/notes
+        const restoredDate = draft?.dateStr || today;
+        setTxType(initialType || 'BUY');
+        setDateStr(restoredDate);
+        setAmount(draft?.amount || '');
+        setUnits('');
+        setNav('');
+        setNotes(draft?.notes || '');
         setSelectedScheme({ schemeCode: initialSchemeCode, schemeName: initialSchemeName });
         setSchemeQuery(initialSchemeName);
-        // The form was just cleared, so there is nothing to derive from the fetched NAV yet
-        fetchNAVForSelectedDate(initialSchemeCode, today, false);
+        fetchNAVForSelectedDate(initialSchemeCode, restoredDate, Boolean(draft?.amount));
+      } else if (draft) {
+        // Generic "+ Tx" launch: restore full last-entered form so repeat entries are instant
+        setTxType(draft.txType || initialType || 'BUY');
+        setDateStr(draft.dateStr || today);
+        setNav(draft.nav || '');
+        setAmount(draft.amount || '');
+        setUnits(draft.units || '');
+        setNotes(draft.notes || '');
+        if (draft.selectedScheme?.schemeCode && draft.selectedScheme?.schemeName) {
+          setSelectedScheme(draft.selectedScheme);
+          setSchemeQuery(draft.selectedScheme.schemeName);
+          if (!draft.nav) {
+            fetchNAVForSelectedDate(draft.selectedScheme.schemeCode, draft.dateStr || today, Boolean(draft.amount));
+          }
+        } else {
+          setSelectedScheme(null);
+          setSchemeQuery('');
+        }
       } else {
+        setTxType(initialType || 'BUY');
+        setDateStr(today);
+        setNav('');
+        setAmount('');
+        setUnits('');
+        setNotes('');
         setSelectedScheme(null);
         setSchemeQuery('');
       }
     }
   }, [isOpen, editTxData, initialSchemeCode, initialSchemeName, initialType, activeAccountId, accounts]);
+
+  // Persist add-mode form values locally so they stay pre-filled across opens/reloads (never touches edit mode)
+  useEffect(() => {
+    if (!isOpen || editTxData) return;
+    saveTxDraft({
+      selectedAccountId,
+      selectedScheme,
+      txType,
+      sellMode,
+      dateStr,
+      nav,
+      amount,
+      units,
+      notes
+    });
+  }, [isOpen, editTxData, selectedAccountId, selectedScheme, txType, sellMode, dateStr, nav, amount, units, notes]);
+
+  const handleResetAddForm = () => {
+    const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
+    const today = toInputDateFormat(new Date());
+    clearTxDraft();
+    setSelectedAccountId(activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId);
+    setSelectedScheme(null);
+    setSchemeQuery('');
+    setTxType('BUY');
+    setSellMode('UNITS');
+    setDateStr(today);
+    setNav('');
+    setAmount('');
+    setUnits('');
+    setNotes('');
+    setFormError('');
+  };
 
   // Search autocomplete
   useEffect(() => {
@@ -296,19 +388,32 @@ export default function TransactionModal({ isOpen, onClose, initialSchemeName = 
       <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden my-8">
 
         {/* Header */}
-        <div className="p-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <PlusCircle className={`w-5 h-5 ${isSell ? 'text-rose-400' : 'text-emerald-400'}`} />
-            <h3 className="text-lg font-bold text-white">
+        <div className="p-4 sm:p-5 bg-slate-900 border-b border-slate-800 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <PlusCircle className={`w-5 h-5 flex-shrink-0 ${isSell ? 'text-rose-400' : 'text-emerald-400'}`} />
+            <h3 className="text-base sm:text-lg font-bold text-white truncate">
               {editTxData ? 'Edit Transaction' : isSell ? 'Redeem Mutual Fund Units' : 'Add Mutual Fund Transaction'}
             </h3>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            {!editTxData && (
+              <button
+                type="button"
+                onClick={handleResetAddForm}
+                title="Clear saved form fields"
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] font-bold flex items-center gap-1 border border-slate-700 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Form */}
