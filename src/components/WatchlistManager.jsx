@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
-import { searchSchemes, getSchemeDetails } from '../api/mfApi.js';
 import { findNAVForDate, formatDate, formatSyncTime } from '../utils/dateUtils.js';
 import {
   Star,
@@ -42,16 +41,12 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
   };
 
   const [query, setQuery] = useState('');
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
 
   // Custom From & To dates (defaults From date to 6 months ago)
   const [customStartDate, setCustomStartDate] = useState(() => {
     return localStorage.getItem('mf_watchlist_custom_from_date') || get6MonthsAgoStr();
   });
   const [customEndDate, setCustomEndDate] = useState('');
-  const searchRef = useRef(null);
 
   const handleStartDateChange = (val) => {
     const newVal = val || get6MonthsAgoStr();
@@ -59,40 +54,16 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
     localStorage.setItem('mf_watchlist_custom_from_date', newVal);
   };
 
-  // Search schemes for adding to watchlist
-  useEffect(() => {
-    if (!query || query.length < 2) {
-      setSearchResults([]);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      const results = await searchSchemes(query);
-      setSearchResults(results.slice(0, 8));
-      setIsSearching(false);
-      setShowDropdown(true);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  // Click outside to close search dropdown
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (searchRef.current && !searchRef.current.contains(e.target)) {
-        setShowDropdown(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  const handleSelectScheme = (scheme) => {
-    addToWatchlist(scheme);
-    setQuery('');
-    setShowDropdown(false);
-  };
+  // Local-only filter over watchlist items (never hits API)
+  const filteredWatchlist = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return watchlist;
+    return watchlist.filter(item =>
+      (item.schemeName || '').toLowerCase().includes(q) ||
+      String(item.schemeCode || '').includes(q) ||
+      (item.fundHouse || '').toLowerCase().includes(q)
+    );
+  }, [watchlist, query]);
 
   return (
     <div className="space-y-2.5 sm:space-y-4">
@@ -125,42 +96,17 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
               <span className="hidden sm:inline">{isSyncing ? 'Syncing...' : 'Sync NAVs'}</span>
             </button>
 
-            <div className="flex-1 md:w-72 relative" ref={searchRef}>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search & Add to Watchlist..."
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onFocus={() => query.length >= 2 && setShowDropdown(true)}
-                className="w-full pl-9 pr-7 py-1.5 bg-slate-800 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500 font-medium"
-              />
-              {isSearching && (
-                <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-amber-400 animate-spin" />
-              )}
-            </div>
-
-            {/* Search Dropdown */}
-            {showDropdown && searchResults.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-64 overflow-y-auto divide-y divide-slate-800">
-                {searchResults.map((item) => (
-                  <button
-                    key={item.schemeCode}
-                    onClick={() => handleSelectScheme(item)}
-                    className="w-full px-3.5 py-2 text-left hover:bg-slate-800 transition-colors flex items-center justify-between group"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="text-xs font-bold text-slate-200 group-hover:text-amber-300 truncate">
-                        {item.schemeName}
-                      </p>
-                      <p className="text-[9px] text-slate-400 font-mono">Code: {item.schemeCode}</p>
-                    </div>
-                    <Star className="w-3.5 h-3.5 text-slate-500 group-hover:text-amber-400 flex-shrink-0" />
-                  </button>
-                ))}
+            <div className="flex-1 md:w-72 relative">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Filter watchlist locally..."
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  className="w-full pl-9 pr-3 py-1.5 bg-slate-800 border border-slate-700/80 rounded-xl text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-amber-500 font-medium"
+                />
               </div>
-            )}
             </div>
           </div>
         </div>
@@ -204,12 +150,16 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
           </div>
           <h3 className="text-sm font-bold text-white">Your Watchlist is Empty</h3>
           <p className="text-xs text-slate-400 max-w-md mx-auto">
-            Search schemes above to add them to your watchlist for live NAV monitoring & custom return calculation.
+            Use the top search bar to find schemes and add them to your watchlist for live NAV monitoring & custom return calculation.
           </p>
+        </div>
+      ) : filteredWatchlist.length === 0 ? (
+        <div className="mobile-card-glass rounded-xl p-6 text-center text-xs text-slate-400">
+          No watchlist schemes match "{query}".
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
-          {watchlist.map((item) => {
+          {filteredWatchlist.map((item) => {
             const schemeCode = parseInt(item.schemeCode, 10);
             const details = schemeDetailsMap[schemeCode];
             

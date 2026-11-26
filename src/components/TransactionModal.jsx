@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
-import { searchSchemes, getSchemeDetails } from '../api/mfApi.js';
+import { getSchemeDetails } from '../api/mfApi.js';
 import { findNAVForDate, inputToDDMMYYYY, toInputDateFormat } from '../utils/dateUtils.js';
 import { numberToWordsINR } from '../utils/numberUtils.js';
 import { sellableUnitsOn, UNIT_EPSILON } from '../utils/calculations.js';
@@ -52,14 +52,12 @@ const formatUnits = (value) => String(parseFloat(Number(value).toFixed(4)));
 const formatAmount = (value) => String(parseFloat(Number(value).toFixed(2)));
 
 export default function TransactionModal({ isOpen, onClose, initialSchemeName = '', initialSchemeCode = null, initialType = 'BUY', editTxData = null }) {
-  const { addTransaction, editTransaction, accounts, activeAccountId, allTransactions } = usePortfolio();
+  const { addTransaction, editTransaction, accounts, activeAccountId, allTransactions, watchlist } = usePortfolio();
   const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
   const [selectedAccountId, setSelectedAccountId] = useState(activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId);
 
   const [schemeQuery, setSchemeQuery] = useState(initialSchemeName);
   const [selectedScheme, setSelectedScheme] = useState(initialSchemeCode ? { schemeCode: initialSchemeCode, schemeName: initialSchemeName } : null);
-  const [searchResults, setSearchResults] = useState([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [showDropdown, setShowDropdown] = useState(false);
 
   const [txType, setTxType] = useState('BUY'); // 'BUY' | 'SIP' | 'SELL'
@@ -245,23 +243,18 @@ export default function TransactionModal({ isOpen, onClose, initialSchemeName = 
     setFormError('');
   };
 
-  // Search autocomplete
-  useEffect(() => {
-    if (!schemeQuery || schemeQuery.length < 2 || (selectedScheme && selectedScheme.schemeName === schemeQuery)) {
-      setSearchResults([]);
-      return;
+  // Local-only scheme filter from Watchlist (never hits API)
+  const filteredWatchlist = React.useMemo(() => {
+    const q = schemeQuery.trim().toLowerCase();
+    if (!q || (selectedScheme && selectedScheme.schemeName === schemeQuery)) {
+      return watchlist;
     }
-
-    const timer = setTimeout(async () => {
-      setIsSearching(true);
-      const results = await searchSchemes(schemeQuery);
-      setSearchResults(results.slice(0, 8));
-      setIsSearching(false);
-      setShowDropdown(true);
-    }, 300);
-
-    return () => clearTimeout(timer);
-  }, [schemeQuery, selectedScheme]);
+    return watchlist.filter(item =>
+      (item.schemeName || '').toLowerCase().includes(q) ||
+      String(item.schemeCode || '').includes(q) ||
+      (item.fundHouse || '').toLowerCase().includes(q)
+    );
+  }, [watchlist, schemeQuery, selectedScheme]);
 
   // Click outside to close search dropdown
   useEffect(() => {
@@ -443,42 +436,51 @@ export default function TransactionModal({ isOpen, onClose, initialSchemeName = 
             </select>
           </div>
 
-          {/* Scheme Search */}
+          {/* Local Watchlist Scheme Selector */}
           <div className="relative" ref={dropdownRef}>
             <label className="block text-slate-400 font-semibold mb-1">
-              Mutual Fund Scheme <span className="text-rose-400">*</span>
+              Mutual Fund Scheme (from Watchlist) <span className="text-rose-400">*</span>
             </label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input
                 type="text"
-                placeholder="Search scheme name (e.g. HDFC, Parag Parikh)..."
+                placeholder={watchlist.length === 0 ? 'Add schemes to Watchlist via top search first...' : 'Filter watchlist scheme...'}
                 value={schemeQuery}
+                onFocus={() => setShowDropdown(true)}
                 onChange={(e) => {
                   setSchemeQuery(e.target.value);
                   setSelectedScheme(null);
+                  setShowDropdown(true);
                 }}
-                className="w-full pl-9 pr-8 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:border-emerald-500"
+                className="w-full pl-9 pr-3 py-2.5 bg-slate-800 border border-slate-700 rounded-xl text-slate-200 focus:outline-none focus:border-emerald-500"
               />
-              {isSearching && (
-                <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400 animate-spin" />
-              )}
             </div>
 
-            {/* Autocomplete Dropdown */}
-            {showDropdown && searchResults.length > 0 && (
+            {/* Watchlist Dropdown */}
+            {showDropdown && (
               <div className="absolute left-0 right-0 top-full mt-1 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 max-h-56 overflow-y-auto divide-y divide-slate-700/50">
-                {searchResults.map((item) => (
-                  <button
-                    type="button"
-                    key={item.schemeCode}
-                    onClick={() => handleSelectScheme(item)}
-                    className="w-full px-3.5 py-2 text-left hover:bg-slate-700 transition-colors flex items-center justify-between"
-                  >
-                    <span className="font-medium text-slate-200">{item.schemeName}</span>
-                    <span className="text-[10px] text-slate-400">Code: {item.schemeCode}</span>
-                  </button>
-                ))}
+                {watchlist.length === 0 ? (
+                  <div className="px-3.5 py-3 text-[11px] text-slate-400">
+                    Your Watchlist is empty. Use the top search bar to find and add a scheme to your Watchlist first.
+                  </div>
+                ) : filteredWatchlist.length === 0 ? (
+                  <div className="px-3.5 py-3 text-[11px] text-slate-400">
+                    No matching scheme in Watchlist. Add new schemes from the top search bar.
+                  </div>
+                ) : (
+                  filteredWatchlist.map((item) => (
+                    <button
+                      type="button"
+                      key={item.schemeCode}
+                      onClick={() => handleSelectScheme(item)}
+                      className="w-full px-3.5 py-2 text-left hover:bg-slate-700 transition-colors flex items-center justify-between gap-2"
+                    >
+                      <span className="font-medium text-slate-200 truncate">{item.schemeName}</span>
+                      <span className="text-[10px] text-slate-400 flex-shrink-0 font-mono">#{item.schemeCode}</span>
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </div>
