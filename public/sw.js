@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mf-pulse-pwa-v4';
+const CACHE_NAME = 'mf-pulse-pwa-v5';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
