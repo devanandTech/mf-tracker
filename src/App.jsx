@@ -6,8 +6,6 @@ import PortfolioSummary from './components/PortfolioSummary.jsx';
 import PortfolioChart from './components/PortfolioChart.jsx';
 import BrokerPortfolioChart from './components/BrokerPortfolioChart.jsx';
 import WatchlistManager from './components/WatchlistManager.jsx';
-import AMCAnalytics from './components/AMCAnalytics.jsx';
-import AMCFilterChip from './components/AMCFilterChip.jsx';
 import DepositManager from './components/DepositManager.jsx';
 import InsuranceManager from './components/InsuranceManager.jsx';
 import SettingsMasters from './components/SettingsMasters.jsx';
@@ -23,7 +21,6 @@ import {
   LineChart,
   Filter,
   X,
-  Building2,
   Sparkles,
   Star,
   ListOrdered
@@ -36,12 +33,10 @@ function DashboardContent() {
     summary,
     selectedSchemeCode,
     setSelectedSchemeCode,
-    selectedAMCFilter,
-    setSelectedAMCFilter,
     toastMessage
   } = usePortfolio();
 
-  const [mfSubTab, setMfSubTab] = useState('holdings'); // 'holdings' | 'amc' | 'watchlist' | 'orders'
+  const [mfSubTab, setMfSubTab] = useState('holdings'); // 'holdings' | 'watchlist' | 'orders'
 
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [addTxInitialScheme, setAddTxInitialScheme] = useState({ name: '', code: null, type: 'BUY' });
@@ -100,8 +95,7 @@ function DashboardContent() {
               {[
                 { id: 'holdings', label: 'Holdings', icon: TrendingUp },
                 { id: 'watchlist', label: 'Watchlist', icon: Star },
-                { id: 'orders', label: 'Orders', icon: ListOrdered },
-                { id: 'amc', label: 'AMC', icon: Building2 }
+                { id: 'orders', label: 'Orders', icon: ListOrdered }
               ].map(sub => {
                 const Icon = sub.icon;
                 return (
@@ -124,7 +118,6 @@ function DashboardContent() {
             {/* MF SubTab 1: Holdings */}
             {mfSubTab === 'holdings' && (
               <div className="space-y-2.5 sm:space-y-5">
-                <AMCFilterChip />
                 <PortfolioSummary />
                 <BrokerPortfolioChart />
                 <PortfolioChart />
@@ -281,9 +274,6 @@ function DashboardContent() {
 
             {/* MF SubTab 3: Orders */}
             {mfSubTab === 'orders' && <TransactionList onOpenAddTx={() => handleOpenAddTx()} onEditTx={(tx) => handleEditTx(tx)} />}
-
-            {/* MF SubTab 4: AMC Analytics */}
-            {mfSubTab === 'amc' && <AMCAnalytics />}
 
           </div>
         )}

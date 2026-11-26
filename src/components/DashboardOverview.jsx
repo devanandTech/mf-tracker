@@ -3,7 +3,6 @@ import { usePortfolio } from '../context/PortfolioContext.jsx';
 import PortfolioSummary from './PortfolioSummary.jsx';
 import PortfolioChart from './PortfolioChart.jsx';
 import BrokerPortfolioChart from './BrokerPortfolioChart.jsx';
-import AMCFilterChip from './AMCFilterChip.jsx';
 import {
   TrendingUp,
   AlertTriangle,
@@ -257,7 +256,6 @@ export default function DashboardOverview() {
       {/* Asset Allocation & Performance Charts */}
       {showMF && (
         <>
-          <AMCFilterChip />
           <PortfolioSummary />
           <BrokerPortfolioChart />
           <PortfolioChart />

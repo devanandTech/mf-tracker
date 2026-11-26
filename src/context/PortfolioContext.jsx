@@ -19,7 +19,6 @@ import {
 import {
   calculateHoldings,
   calculatePortfolioSummary,
-  calculateAMCBreakdown,
   findOversell
 } from '../utils/calculations.js';
 import { get15DayAlertStatus, calculateFDCurrentValue, calculateRDCurrentValue } from '../utils/interestUtils.js';
@@ -85,7 +84,6 @@ export function PortfolioProvider({ children }) {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
   
   const [selectedSchemeCode, setSelectedSchemeCode] = useState(null);
-  const [selectedAMCFilter, setSelectedAMCFilter] = useState('ALL');
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'mf' | 'fdrd' | 'insurance' | 'settings'
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -271,21 +269,16 @@ export function PortfolioProvider({ children }) {
 
   // Active positions only; fully redeemed schemes are kept separately for realised P&L
   const holdings = useMemo(() => {
-    return allHoldings.filter(h => !h.isExited && (selectedAMCFilter === 'ALL' || h.fundHouse === selectedAMCFilter));
-  }, [allHoldings, selectedAMCFilter]);
+    return allHoldings.filter(h => !h.isExited);
+  }, [allHoldings]);
 
   const exitedHoldings = useMemo(() => {
-    return allHoldings.filter(h => h.isExited && (selectedAMCFilter === 'ALL' || h.fundHouse === selectedAMCFilter));
-  }, [allHoldings, selectedAMCFilter]);
+    return allHoldings.filter(h => h.isExited);
+  }, [allHoldings]);
 
   const summary = useMemo(() => {
     return calculatePortfolioSummary(holdings, exitedHoldings);
   }, [holdings, exitedHoldings]);
-
-  // AMC Breakdown Analysis
-  const amcBreakdown = useMemo(() => {
-    return calculateAMCBreakdown(allHoldings.filter(h => !h.isExited));
-  }, [allHoldings]);
 
   // 15-DAY MATURITY & RENEWAL ALERTS DETECTOR
   const upcomingAlerts = useMemo(() => {
@@ -814,7 +807,6 @@ export function PortfolioProvider({ children }) {
         holdings,
         exitedHoldings,
         summary,
-        amcBreakdown,
         schemeDetailsMap,
         lastSyncedAt,
         loadingDetails,
@@ -822,8 +814,6 @@ export function PortfolioProvider({ children }) {
         isOffline,
         selectedSchemeCode,
         setSelectedSchemeCode,
-        selectedAMCFilter,
-        setSelectedAMCFilter,
         activeTab,
         setActiveTab,
         toastMessage,
