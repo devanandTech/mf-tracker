@@ -1,8 +1,6 @@
 import React from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import PortfolioSummary from './PortfolioSummary.jsx';
-import PortfolioChart from './PortfolioChart.jsx';
-import BrokerPortfolioChart from './BrokerPortfolioChart.jsx';
 import AccountMultiSelect from './AccountMultiSelect.jsx';
 import {
   ChevronRight,
@@ -212,13 +210,9 @@ export default function DashboardOverview() {
         </div>
       )}
 
-      {/* Asset Allocation & Performance Charts */}
+      {/* MF Summary (Charts moved to Mutual Funds -> Analytics tab) */}
       {showMF && (
-        <>
-          <PortfolioSummary />
-          <BrokerPortfolioChart />
-          <PortfolioChart />
-        </>
+        <PortfolioSummary />
       )}
 
     </div>

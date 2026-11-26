@@ -12,11 +12,13 @@ import SettingsMasters from './components/SettingsMasters.jsx';
 import TransactionList from './components/TransactionList.jsx';
 import TransactionModal from './components/TransactionModal.jsx';
 import SchemeDetailModal from './components/SchemeDetailModal.jsx';
+import SyncProgressModal from './components/SyncProgressModal.jsx';
 import {
   TrendingUp,
   PlusCircle,
   CheckCircle2,
   ExternalLink,
+  LineChart,
   Star,
   ListOrdered
 } from 'lucide-react';
@@ -89,7 +91,8 @@ function DashboardContent() {
               {[
                 { id: 'holdings', label: 'Holdings', icon: TrendingUp },
                 { id: 'watchlist', label: 'Watchlist', icon: Star },
-                { id: 'orders', label: 'Orders', icon: ListOrdered }
+                { id: 'orders', label: 'Orders', icon: ListOrdered },
+                { id: 'analytics', label: 'Analytics', icon: LineChart }
               ].map(sub => {
                 const Icon = sub.icon;
                 return (
@@ -113,8 +116,6 @@ function DashboardContent() {
             {mfSubTab === 'holdings' && (
               <div className="space-y-2.5 sm:space-y-5">
                 <PortfolioSummary />
-                <BrokerPortfolioChart />
-                <PortfolioChart />
 
                 <div className="bg-[#111622] border border-slate-800/90 rounded-2xl overflow-hidden">
                   <div className="flex items-center justify-between px-3.5 py-2.5 sm:px-5 sm:py-3.5 border-b border-slate-800/80">
@@ -266,6 +267,14 @@ function DashboardContent() {
             {/* MF SubTab 3: Orders */}
             {mfSubTab === 'orders' && <TransactionList onOpenAddTx={() => handleOpenAddTx()} onEditTx={(tx) => handleEditTx(tx)} />}
 
+            {/* MF SubTab 4: Analytics (Charts) */}
+            {mfSubTab === 'analytics' && (
+              <div className="space-y-3 sm:space-y-5">
+                <BrokerPortfolioChart />
+                <PortfolioChart />
+              </div>
+            )}
+
           </div>
         )}
 
@@ -304,6 +313,9 @@ function DashboardContent() {
           onOpenAddTx={(name, code, type) => handleOpenAddTx(name, code, type)}
         />
       )}
+
+      {/* Sync Prompt & Live Progress Modal */}
+      <SyncProgressModal />
 
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-slate-950 py-6 pb-24 md:pb-6">

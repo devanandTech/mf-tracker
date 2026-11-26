@@ -110,10 +110,10 @@ export function parseTransactionsCSV(csvText, accounts = [], fallbackAccountId =
   const idxAccount = colIndex(['accountname', 'account', 'accountid', 'broker']);
   const idxNotes = colIndex(['notes', 'note', 'remarks']);
 
-  if (idxDate === -1 || idxCode === -1 || idxNav === -1 || (idxAmount === -1 && idxUnits === -1)) {
+  if (idxDate === -1 || idxCode === -1 || (idxAmount === -1 && idxUnits === -1)) {
     return {
       validRows: [],
-      errors: ['Missing required columns: date, schemeCode, nav, and amount (or units).']
+      errors: ['Missing required columns: date, schemeCode, and amount (or units).']
     };
   }
 
@@ -131,25 +131,18 @@ export function parseTransactionsCSV(csvText, accounts = [], fallbackAccountId =
     const rawType = (idxType !== -1 ? cols[idxType] : 'BUY').toUpperCase();
     const type = ['BUY', 'SIP', 'SELL'].includes(rawType) ? rawType : 'BUY';
 
-    const nav = parseFloat(cols[idxNav]);
-    let amount = idxAmount !== -1 ? parseFloat(cols[idxAmount]) : NaN;
-    let units = idxUnits !== -1 ? parseFloat(cols[idxUnits]) : NaN;
+    const amount = idxAmount !== -1 ? parseFloat(cols[idxAmount]) : NaN;
+    const units = idxUnits !== -1 ? parseFloat(cols[idxUnits]) : NaN;
 
-    if (!(amount > 0) && units > 0 && nav > 0) {
-      amount = parseFloat((units * nav).toFixed(2));
-    }
-    if (!(units > 0) && amount > 0 && nav > 0) {
-      units = parseFloat((amount / nav).toFixed(4));
-    }
-
-    if (!date || !(schemeCode > 0) || !(nav > 0) || !(amount > 0) || !(units > 0)) {
-      errors.push(`Row ${rowNum}: invalid date, schemeCode, nav, or amount/units`);
+    if (!date || !(schemeCode > 0) || (!(amount > 0) && !(units > 0))) {
+      errors.push(`Row ${rowNum}: invalid date, schemeCode, or amount/units`);
       continue;
     }
 
+    const rawAccountName = idxAccount !== -1 && cols[idxAccount] ? cols[idxAccount].trim() : '';
     let accountId = fallbackAccountId;
-    if (idxAccount !== -1 && cols[idxAccount]) {
-      const accNeedle = cols[idxAccount].toLowerCase();
+    if (rawAccountName) {
+      const accNeedle = rawAccountName.toLowerCase();
       const matched = realAccounts.find(
         a => a.id.toLowerCase() === accNeedle || (a.name || '').toLowerCase() === accNeedle
       );
@@ -159,13 +152,13 @@ export function parseTransactionsCSV(csvText, accounts = [], fallbackAccountId =
     validRows.push({
       id: idxId !== -1 && cols[idxId] ? cols[idxId].trim() : '',
       accountId,
+      accountName: rawAccountName,
       schemeCode,
       schemeName,
       type,
       date,
-      nav,
-      amount,
-      units,
+      amount: amount > 0 ? amount : 0,
+      units: units > 0 ? units : 0,
       notes: idxNotes !== -1 ? (cols[idxNotes] || '') : ''
     });
   }

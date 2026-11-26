@@ -69,7 +69,7 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = (evt) => {
+    reader.onload = async (evt) => {
       const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
       const fallbackAcc = activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId;
       const { validRows, errors } = parseTransactionsCSV(evt.target?.result, accounts, fallbackAcc);
@@ -77,7 +77,8 @@ export default function TransactionList({ onOpenAddTx, onEditTx }) {
         showToast(errors[0] || 'No valid rows found in CSV', 'error');
         return;
       }
-      const ok = bulkAddTransactions(validRows);
+      showToast(`Looking up historical NAVs for ${validRows.length} row(s)...`, 'info');
+      const ok = await bulkAddTransactions(validRows);
       if (ok && errors.length > 0) {
         showToast(`Synced ${validRows.length} rows (${errors.length} skipped)`, 'info');
       }

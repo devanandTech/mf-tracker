@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback } from 'react';
-import { getSchemeDetails } from '../api/mfApi.js';
+import { fetchSchemesThrottled, getCachedSchemeOnly } from '../api/mfApi.js';
 import {
   initDB,
   saveTransactionsToDB,
@@ -23,6 +23,7 @@ import {
 } from '../utils/calculations.js';
 import { get15DayAlertStatus, calculateFDCurrentValue, calculateRDCurrentValue } from '../utils/interestUtils.js';
 import { encryptData, decryptData } from '../utils/cryptoUtils.js';
+import { findNAVForDate } from '../utils/dateUtils.js';
 
 const PortfolioContext = createContext(null);
 
@@ -95,6 +96,16 @@ export function PortfolioProvider({ children }) {
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [syncModalOpen, setSyncModalOpen] = useState(false);
+  const [hasCheckedStartupSync, setHasCheckedStartupSync] = useState(false);
+  const [syncProgress, setSyncProgress] = useState({
+    active: false,
+    title: '',
+    subtitle: '',
+    completed: 0,
+    total: 0,
+    currentCode: null
+  });
   
   const [selectedSchemeCode, setSelectedSchemeCode] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'mf' | 'fdrd' | 'insurance' | 'settings'
@@ -180,8 +191,8 @@ export function PortfolioProvider({ children }) {
     });
   }, [isLoaded, transactions, schemeDetailsMap]);
 
-  // Refresh scheme details from IndexedDB or Network (includes Watchlist schemes!)
-  const refreshSchemeDetails = useCallback(async (forceSync = false) => {
+  // Load cached scheme details from IndexedDB ONLY (no network sync on app open)
+  const loadCachedSchemeDetails = useCallback(async () => {
     const uniqueCodes = [...new Set([
       ...transactions.map(t => parseInt(t.schemeCode, 10)),
       ...watchlist.map(w => parseInt(w.schemeCode, 10))
@@ -189,42 +200,42 @@ export function PortfolioProvider({ children }) {
 
     if (uniqueCodes.length === 0) {
       setSchemeDetailsMap({});
-      return;
+      return {};
     }
 
-    if (forceSync) setIsSyncing(true);
     setLoadingDetails(true);
-
-    const fetchedMap = {};
+    const cachedMap = {};
     await Promise.all(
       uniqueCodes.map(async (code) => {
-        const details = await getSchemeDetails(code, forceSync);
-        if (details) fetchedMap[code] = details;
+        const cached = await getCachedSchemeOnly(code);
+        if (cached) cachedMap[code] = cached;
       })
     );
 
-    setSchemeDetailsMap(prevMap => {
-      const prevKeys = Object.keys(prevMap);
-      const newKeys = Object.keys(fetchedMap);
-      if (prevKeys.length !== newKeys.length) return { ...prevMap, ...fetchedMap };
-
-      let changed = false;
-      for (const k of newKeys) {
-        if (prevMap[k] !== fetchedMap[k]) {
-          changed = true;
-          break;
-        }
-      }
-      return changed ? { ...prevMap, ...fetchedMap } : prevMap;
-    });
-
+    setSchemeDetailsMap(prevMap => ({ ...prevMap, ...cachedMap }));
     setLoadingDetails(false);
-    if (forceSync) setIsSyncing(false);
+    return { uniqueCodes, cachedMap };
   }, [transactions, watchlist]);
 
   useEffect(() => {
-    refreshSchemeDetails(false);
-  }, [refreshSchemeDetails]);
+    if (!isLoaded) return;
+    loadCachedSchemeDetails().then((res) => {
+      if (hasCheckedStartupSync || !res || !res.uniqueCodes || res.uniqueCodes.length === 0) return;
+      setHasCheckedStartupSync(true);
+
+      const { uniqueCodes, cachedMap } = res;
+      const todayStr = new Date().toDateString();
+      const allUpdatedToday = uniqueCodes.every((code) => {
+        const item = cachedMap[code];
+        return item?.updatedAt && new Date(item.updatedAt).toDateString() === todayStr;
+      });
+
+      // Only show startup sync prompt if any scheme is missing or not updated today
+      if (!allUpdatedToday) {
+        setSyncModalOpen(true);
+      }
+    });
+  }, [isLoaded, hasCheckedStartupSync, loadCachedSchemeDetails]);
 
   // Most recent NAV sync timestamp across all loaded schemes
   const lastSyncedAt = useMemo(() => {
@@ -236,15 +247,79 @@ export function PortfolioProvider({ children }) {
     return latest > 0 ? new Date(latest).toISOString() : null;
   }, [schemeDetailsMap]);
 
-  // Sync Live Data action
-  const syncLiveData = async () => {
+  // Compute cache stats & recommended default days for the Sync modal
+  const syncPromptStats = useMemo(() => {
+    const uniqueCodes = [...new Set([
+      ...transactions.map(t => parseInt(t.schemeCode, 10)),
+      ...watchlist.map(w => parseInt(w.schemeCode, 10))
+    ])].filter(Boolean);
+
+    const cachedCount = uniqueCodes.filter(c => schemeDetailsMap[c]?.data?.length > 0).length;
+    let oldestSyncTime = Infinity;
+    uniqueCodes.forEach(c => {
+      const t = schemeDetailsMap[c]?.updatedAt ? new Date(schemeDetailsMap[c].updatedAt).getTime() : 0;
+      if (t > 0 && t < oldestSyncTime) oldestSyncTime = t;
+    });
+    const daysSince = oldestSyncTime < Infinity
+      ? Math.max(1, Math.ceil((Date.now() - oldestSyncTime) / (24 * 60 * 60 * 1000)))
+      : 7;
+
+    return {
+      totalSchemes: uniqueCodes.length,
+      cachedSchemes: cachedCount,
+      defaultDays: Math.min(90, Math.max(3, daysSince + 2)),
+      lastSyncedAt
+    };
+  }, [transactions, watchlist, schemeDetailsMap, lastSyncedAt]);
+
+  // Execute sync with chosen days ('ALL' or number) and live progress popup
+  const startSync = async ({ days = 'ALL' } = {}) => {
     if (isOffline) {
       showToast('Offline Mode: Connect to internet to sync live NAVs', 'info');
       return;
     }
-    showToast('Syncing live NAVs from api.mfapi.in...', 'info');
-    await refreshSchemeDetails(true);
-    showToast('Portfolio NAVs updated & cached in IndexedDB!');
+    const uniqueCodes = [...new Set([
+      ...transactions.map(t => parseInt(t.schemeCode, 10)),
+      ...watchlist.map(w => parseInt(w.schemeCode, 10))
+    ])].filter(Boolean);
+
+    if (uniqueCodes.length === 0) {
+      setSyncModalOpen(false);
+      showToast('No mutual fund schemes to sync', 'info');
+      return;
+    }
+
+    setSyncModalOpen(false);
+    setIsSyncing(true);
+    setSyncProgress({
+      active: true,
+      title: days === 'ALL' ? 'Full NAV Sync (All Data)' : `Syncing Last ${days} Days`,
+      subtitle: 'Fetching NAVs gently from api.mfapi.in...',
+      completed: 0,
+      total: uniqueCodes.length,
+      currentCode: uniqueCodes[0]
+    });
+
+    const fetchedMap = await fetchSchemesThrottled(uniqueCodes, true, {
+      days,
+      onProgress: ({ completed, total, currentCode }) => {
+        setSyncProgress(prev => ({ ...prev, completed, total, currentCode }));
+      }
+    });
+
+    setSchemeDetailsMap(prev => ({ ...prev, ...fetchedMap }));
+    setIsSyncing(false);
+    setSyncProgress(prev => ({ ...prev, active: false }));
+    showToast(`Synced ${Object.keys(fetchedMap).length} of ${uniqueCodes.length} fund(s)!`);
+  };
+
+  // Opens the Sync selection modal (used by Navbar & Watchlist Sync buttons)
+  const syncLiveData = () => {
+    if (isOffline) {
+      showToast('Offline Mode: Connect to internet to sync live NAVs', 'info');
+      return;
+    }
+    setSyncModalOpen(true);
   };
 
   // Toast notification
@@ -394,34 +469,127 @@ export function PortfolioProvider({ children }) {
     return true;
   };
 
-  const bulkAddTransactions = (txList = []) => {
+  const bulkAddTransactions = async (txList = []) => {
     if (!Array.isArray(txList) || txList.length === 0) return false;
     const defaultAccId = accounts.find(a => a.id !== 'acc_all')?.id || 'acc_all';
     const baseTime = Date.now();
     const updatesById = new Map();
     const inserts = [];
 
+    // 1. Auto-create any missing accounts named in the CSV
+    const workingAccounts = [...accounts];
+    const createdAccounts = [];
+    const resolveAccountId = (txData) => {
+      const rawName = (txData.accountName || '').trim();
+      if (rawName) {
+        const needle = rawName.toLowerCase();
+        const existing = workingAccounts.find(
+          a => a.id !== 'acc_all' && (a.id.toLowerCase() === needle || (a.name || '').toLowerCase() === needle)
+        );
+        if (existing) return existing.id;
+
+        const newAcc = {
+          id: `acc_${baseTime}_${createdAccounts.length}_${Math.random().toString(36).slice(2, 6)}`,
+          name: rawName,
+          broker: 'CSV Import',
+          isDefault: false
+        };
+        workingAccounts.push(newAcc);
+        createdAccounts.push(newAcc);
+        return newAcc.id;
+      }
+      return txData.accountId || (activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId);
+    };
+
+    // 2. Fetch historical NAV data gently (throttled) with live progress popup
+    const uniqueCodes = [...new Set(txList.map(t => parseInt(t.schemeCode, 10)).filter(Boolean))];
+    const missingCodes = uniqueCodes.filter(code => !schemeDetailsMap[code]?.data?.length);
+    let fetchedDetails = {};
+    if (missingCodes.length > 0) {
+      setSyncProgress({
+        active: true,
+        title: 'Importing CSV & Syncing NAVs',
+        subtitle: `Fetching historical NAVs for ${missingCodes.length} scheme(s)...`,
+        completed: 0,
+        total: missingCodes.length,
+        currentCode: missingCodes[0]
+      });
+      fetchedDetails = await fetchSchemesThrottled(missingCodes, false, {
+        onProgress: ({ completed, total, currentCode }) => {
+          setSyncProgress(prev => ({ ...prev, completed, total, currentCode }));
+        }
+      });
+      setSyncProgress(prev => ({ ...prev, active: false }));
+    }
+    const detailsByCode = { ...schemeDetailsMap, ...fetchedDetails };
+
     const existingIds = new Set(transactions.map(t => t.id));
+    // Fallback signature matching when CSV has no 'id' column: prevents duplicating orders on re-import
+    const existingBySig = new Map();
+    transactions.forEach(t => {
+      const sig = `${t.accountId}|${parseInt(t.schemeCode, 10)}|${t.date}|${t.type}|${parseFloat(t.amount)}`;
+      if (!existingBySig.has(sig)) existingBySig.set(sig, []);
+      existingBySig.get(sig).push(t.id);
+    });
+    let skippedCount = 0;
 
     txList.forEach((txData, idx) => {
+      const code = parseInt(txData.schemeCode, 10);
+      const details = detailsByCode[code];
+      // Strict: NEVER use CSV NAV; always resolve NAV from scheme history by transaction date
+      const nav = details?.data?.length ? findNAVForDate(details.data, txData.date) : null;
+
+      let amount = parseFloat(txData.amount);
+      let units = parseFloat(txData.units);
+      if (nav > 0) {
+        if (amount > 0) {
+          units = parseFloat((amount / nav).toFixed(4));
+        } else if (units > 0) {
+          amount = parseFloat((units * nav).toFixed(2));
+        }
+      }
+
+      if (!(nav > 0) || !(amount > 0) || !(units > 0)) {
+        skippedCount++;
+        return;
+      }
+
+      const resolvedAccountId = resolveAccountId(txData);
       const normalized = {
-        accountId: txData.accountId || (activeAccountId !== 'acc_all' ? activeAccountId : defaultAccId),
-        ...txData,
-        schemeCode: parseInt(txData.schemeCode, 10),
-        amount: parseFloat(txData.amount),
-        nav: parseFloat(txData.nav),
-        units: parseFloat(txData.units)
+        accountId: resolvedAccountId,
+        schemeCode: code,
+        schemeName: (txData.schemeName && !txData.schemeName.startsWith('Scheme #'))
+          ? txData.schemeName
+          : (details?.meta?.scheme_name || txData.schemeName || `Scheme #${code}`),
+        type: txData.type || 'BUY',
+        date: txData.date,
+        nav,
+        amount,
+        units,
+        notes: txData.notes || ''
       };
 
-      if (normalized.id && existingIds.has(normalized.id)) {
-        updatesById.set(normalized.id, normalized);
+      if (txData.id && existingIds.has(txData.id)) {
+        updatesById.set(txData.id, { ...normalized, id: txData.id });
       } else {
-        inserts.push({
-          ...normalized,
-          id: normalized.id || `tx_csv_${baseTime}_${idx}_${Math.random().toString(36).slice(2, 6)}`
-        });
+        const sig = `${resolvedAccountId}|${code}|${normalized.date}|${normalized.type}|${amount}`;
+        const matchedQueue = existingBySig.get(sig);
+        if (!txData.id && matchedQueue && matchedQueue.length > 0) {
+          const matchedId = matchedQueue.shift();
+          updatesById.set(matchedId, { ...normalized, id: matchedId });
+        } else {
+          inserts.push({
+            ...normalized,
+            id: txData.id || `tx_csv_${baseTime}_${idx}_${Math.random().toString(36).slice(2, 6)}`
+          });
+        }
       }
     });
+
+    if (updatesById.size === 0 && inserts.length === 0) {
+      showToast('No valid rows could be imported (missing NAV for date)', 'error');
+      return false;
+    }
 
     const merged = [
       ...inserts,
@@ -433,8 +601,15 @@ export function PortfolioProvider({ children }) {
       return false;
     }
 
+    if (createdAccounts.length > 0) {
+      setAccounts(workingAccounts);
+    }
+    setSchemeDetailsMap(prev => ({ ...prev, ...detailsByCode }));
     setTransactions(merged);
-    showToast(`CSV synced: ${updatesById.size} updated, ${inserts.length} added`);
+
+    const accNote = createdAccounts.length > 0 ? ` • ${createdAccounts.length} account(s) created` : '';
+    const skipNote = skippedCount > 0 ? ` (${skippedCount} skipped)` : '';
+    showToast(`CSV synced: ${updatesById.size} updated, ${inserts.length} added${accNote}${skipNote}`);
     return true;
   };
 
@@ -882,6 +1057,11 @@ export function PortfolioProvider({ children }) {
         toastMessage,
         showToast,
         syncLiveData,
+        startSync,
+        syncModalOpen,
+        setSyncModalOpen,
+        syncProgress,
+        syncPromptStats,
         clearAllData,
         loadSampleData,
         exportData,
