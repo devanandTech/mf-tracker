@@ -65,9 +65,20 @@ export default function BrokerPortfolioChart() {
             <span>₹{data.invested.toLocaleString('en-IN')}</span>
           </div>
           <div className={`flex items-center justify-between gap-4 font-bold border-t border-slate-800 pt-1 ${
+            (data.dayChange || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'
+          }`}>
+            <span>1D Change:</span>
+            <span>
+              {(data.dayChange || 0) >= 0 ? '+' : '-'}₹{Math.abs(data.dayChange || 0).toLocaleString('en-IN')}
+              <span className="ml-1 text-[10px] opacity-90">
+                ({(data.dayChangePct || 0) >= 0 ? '+' : ''}{(data.dayChangePct || 0).toFixed(2)}%)
+              </span>
+            </span>
+          </div>
+          <div className={`flex items-center justify-between gap-4 font-bold ${
             data.profit >= 0 ? 'text-emerald-400' : 'text-rose-400'
           }`}>
-            <span>Unrealised Gain/Loss:</span>
+            <span>Total Unrealised:</span>
             <span>{data.profit >= 0 ? '+' : '-'}₹{Math.abs(data.profit).toLocaleString('en-IN')}</span>
           </div>
         </div>

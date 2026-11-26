@@ -584,6 +584,8 @@ export function buildValuationSeries(transactions = [], schemeDetailsMap = {}, {
 
     let invested = 0;
     let valuation = 0;
+    let dayChange = 0;
+    let dayPrevVal = 0;
     schemeList.forEach(scheme => {
       const { state, navs } = scheme;
       while (scheme.navIdx + 1 < navs.length && navs[scheme.navIdx + 1].time <= dayTime) scheme.navIdx++;
@@ -596,6 +598,11 @@ export function buildValuationSeries(transactions = [], schemeDetailsMap = {}, {
       } else {
         const nav = scheme.navIdx >= 0 ? navs[scheme.navIdx].nav : (scheme.lastTxNav || navs[0].nav);
         valuation += state.netUnits * nav;
+        if (scheme.navIdx > 0 && navs[scheme.navIdx].time === dayTime) {
+          const prevNav = navs[scheme.navIdx - 1].nav;
+          dayChange += state.netUnits * (nav - prevNav);
+          dayPrevVal += state.netUnits * prevNav;
+        }
       }
     });
 
@@ -604,7 +611,9 @@ export function buildValuationSeries(transactions = [], schemeDetailsMap = {}, {
       time: dayTime,
       invested: Math.round(invested),
       valuation: Math.round(valuation),
-      profit: Math.round(valuation - invested)
+      profit: Math.round(valuation - invested),
+      dayChange: Math.round(dayChange),
+      dayChangePct: dayPrevVal > 0 ? parseFloat(((dayChange / dayPrevVal) * 100).toFixed(2)) : 0
     });
   }
 
