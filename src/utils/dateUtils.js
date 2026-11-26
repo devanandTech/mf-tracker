@@ -126,3 +126,29 @@ export function getStartDateForTimeframe(timeframe, customStartDate = null) {
   }
   return date;
 }
+
+/**
+ * Formats an ISO timestamp into a concise sync label like "Today, 12:13 PM" or "25 Nov, 11:30 PM"
+ */
+export function formatSyncTime(isoStr) {
+  if (!isoStr) return null;
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return null;
+
+  const timePart = d.toLocaleTimeString('en-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+
+  const now = new Date();
+  if (d.toDateString() === now.toDateString()) {
+    return `Today, ${timePart}`;
+  }
+
+  const datePart = d.toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short'
+  });
+  return `${datePart}, ${timePart}`;
+}

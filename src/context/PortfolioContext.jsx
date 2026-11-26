@@ -215,6 +215,16 @@ export function PortfolioProvider({ children }) {
     refreshSchemeDetails(false);
   }, [refreshSchemeDetails]);
 
+  // Most recent NAV sync timestamp across all loaded schemes
+  const lastSyncedAt = useMemo(() => {
+    let latest = 0;
+    Object.values(schemeDetailsMap).forEach((details) => {
+      const t = details?.updatedAt ? new Date(details.updatedAt).getTime() : 0;
+      if (t > latest) latest = t;
+    });
+    return latest > 0 ? new Date(latest).toISOString() : null;
+  }, [schemeDetailsMap]);
+
   // Sync Live Data action
   const syncLiveData = async () => {
     if (isOffline) {
@@ -806,6 +816,7 @@ export function PortfolioProvider({ children }) {
         summary,
         amcBreakdown,
         schemeDetailsMap,
+        lastSyncedAt,
         loadingDetails,
         isSyncing,
         isOffline,

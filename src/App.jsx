@@ -84,7 +84,7 @@ function DashboardContent() {
       )}
 
       {/* Main Container */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 pb-24 md:pb-8 space-y-4 sm:space-y-8">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-6 pb-20 md:pb-8 space-y-2.5 sm:space-y-6">
         
         {/* Tab 1: Dashboard View */}
         {activeTab === 'dashboard' && (
@@ -93,28 +93,28 @@ function DashboardContent() {
 
         {/* Tab 2: Mutual Funds View */}
         {activeTab === 'mf' && (
-          <div className="space-y-5">
+          <div className="space-y-2.5 sm:space-y-4">
             
             {/* MF Sub Navigation Bar */}
-            <div className="flex items-center gap-1.5 bg-slate-900 p-1.5 rounded-2xl border border-slate-800 overflow-x-auto scrollbar-none">
+            <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl sm:rounded-2xl border border-slate-800 overflow-x-auto scrollbar-none">
               {[
-                { id: 'holdings', label: 'Holdings & NAVs', icon: TrendingUp },
+                { id: 'holdings', label: 'Holdings', icon: TrendingUp },
                 { id: 'watchlist', label: 'Watchlist', icon: Star },
-                { id: 'orders', label: 'Order History', icon: ListOrdered },
-                { id: 'amc', label: 'AMC Analytics', icon: Building2 }
+                { id: 'orders', label: 'Orders', icon: ListOrdered },
+                { id: 'amc', label: 'AMC', icon: Building2 }
               ].map(sub => {
                 const Icon = sub.icon;
                 return (
                   <button
                     key={sub.id}
                     onClick={() => setMfSubTab(sub.id)}
-                    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all active-press whitespace-nowrap ${
+                    className={`flex items-center gap-1 px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all active-press whitespace-nowrap ${
                       mfSubTab === sub.id
                         ? 'bg-emerald-500 text-slate-950 shadow-md shadow-emerald-500/20 font-extrabold'
                         : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                     <span>{sub.label}</span>
                   </button>
                 );
@@ -123,100 +123,86 @@ function DashboardContent() {
 
             {/* MF SubTab 1: Holdings */}
             {mfSubTab === 'holdings' && (
-              <div className="space-y-4 sm:space-y-6">
+              <div className="space-y-2.5 sm:space-y-5">
                 <AMCFilterChip />
                 <PortfolioSummary />
                 <BrokerPortfolioChart />
                 <PortfolioChart />
 
-                <div className="mobile-card-glass rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+                <div className="mobile-card-glass rounded-xl sm:rounded-3xl p-2.5 sm:p-6 shadow-xl space-y-2.5 sm:space-y-4">
+                  <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 sm:pb-3">
                     <div>
-                      <h3 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
-                        <TrendingUp className="w-5 h-5 text-emerald-400" />
-                        Mutual Fund Holdings ({holdings.length})
+                      <h3 className="text-sm sm:text-lg font-black text-white flex items-center gap-1.5 sm:gap-2">
+                        <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-400" />
+                        Holdings ({holdings.length})
                       </h3>
                     </div>
                     <button
                       onClick={() => handleOpenAddTx()}
-                      className="flex items-center gap-1 px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold transition-all active-press"
+                      className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold transition-all active-press"
                     >
-                      <PlusCircle className="w-4 h-4" />
-                      <span>+ Add Tx</span>
+                      <PlusCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                      <span>Add Tx</span>
                     </button>
                   </div>
 
-                  {/* MOBILE COMPACT LIST VIEW (<640px) - No Horizontal Scrolling Needed! */}
-                  <div className="space-y-2.5 sm:hidden">
+                  {/* MOBILE COMPACT LIST VIEW (<640px) - High-density broker-style tiles */}
+                  <div className="space-y-1.5 sm:hidden">
                     {holdings.length === 0 ? (
-                      <div className="text-center py-8 text-slate-500 text-xs">
-                        No active mutual fund holdings. Tap "+ Add Tx" to record transactions.
+                      <div className="text-center py-6 text-slate-500 text-xs">
+                        No active mutual fund holdings. Tap "Add Tx" to record transactions.
                       </div>
                     ) : (
                       holdings.map((h) => (
                         <div
                           key={h.schemeCode}
-                          className="bg-slate-950/70 border border-slate-800/80 rounded-2xl p-3.5 space-y-2.5 active-press"
+                          className="bg-slate-950/75 border border-slate-800/80 rounded-xl p-2.5 space-y-1.5 active-press"
                           onClick={() => setSelectedSchemeCode(h.schemeCode)}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
-                              <h4 className="text-xs font-bold text-slate-100 truncate leading-snug">
+                              <h4 className="text-xs font-bold text-slate-100 truncate leading-tight">
                                 {h.schemeName}
                               </h4>
-                              <p className="text-[10px] text-slate-500 font-mono truncate">{h.fundHouse}</p>
+                              <p className="text-[9px] text-slate-500 font-mono truncate">
+                                {h.netUnits.toFixed(2)}u • Avg ₹{h.avgBuyNAV.toFixed(2)} • NAV ₹{h.currentNAV.toFixed(2)}
+                              </p>
                             </div>
+                            <div className="text-right flex-shrink-0 font-mono leading-tight">
+                              <div className="text-xs font-black text-white">
+                                ₹{Math.round(h.currentValuation).toLocaleString('en-IN')}
+                              </div>
+                              <div className={`text-[10px] font-bold ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-end gap-1.5 pt-1 border-t border-slate-800/60">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setSelectedSchemeCode(h.schemeCode);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-cyan-400 text-[10px] font-bold flex-shrink-0"
+                              className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-cyan-400 text-[10px] font-bold"
                             >
                               Chart
                             </button>
-                          </div>
-
-                          <div className="grid grid-cols-3 gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800/80 text-center font-mono">
-                            <div>
-                              <span className="text-[9px] text-slate-500 block uppercase font-sans font-semibold">Valuation</span>
-                              <span className="text-xs font-black text-white">₹{Math.round(h.currentValuation).toLocaleString('en-IN')}</span>
-                            </div>
-
-                            <div>
-                              <span className="text-[9px] text-slate-500 block uppercase font-sans font-semibold">Gain / Loss</span>
-                              <span className={`text-xs font-black ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                                {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
-                              </span>
-                            </div>
-
-                            <div>
-                              <span className="text-[9px] text-slate-500 block uppercase font-sans font-semibold">Current NAV</span>
-                              <span className="text-xs font-bold text-slate-200">₹{h.currentNAV.toFixed(2)}</span>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 px-1 pt-0.5">
-                            <span>Units: <strong className="text-cyan-400">{h.netUnits.toFixed(3)}</strong></span>
-                            <span>Avg Buy: <strong className="text-cyan-300">₹{h.avgBuyNAV.toFixed(2)}</strong></span>
-                          </div>
-
-                          <div className="grid grid-cols-2 gap-2">
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
                               }}
-                              className="py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold active-press"
+                              className="px-2.5 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold"
                             >
-                              Buy More
+                              Buy
                             </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL');
                               }}
-                              className="py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[10px] font-bold active-press"
+                              className="px-2 py-0.5 rounded-md bg-rose-500/10 border border-rose-500/30 text-rose-400 text-[10px] font-bold"
                             >
                               Redeem
                             </button>

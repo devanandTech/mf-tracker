@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { usePortfolio } from '../context/PortfolioContext.jsx';
 import { searchSchemes } from '../api/mfApi.js';
+import { formatSyncTime } from '../utils/dateUtils.js';
 import {
   TrendingUp,
   LineChart,
@@ -34,6 +35,7 @@ export default function Navbar({ onOpenAddTx, onOpenSchemeModal }) {
     setActiveAccountId,
     isOffline,
     isSyncing,
+    lastSyncedAt,
     syncLiveData,
     exportData,
     importData,
@@ -218,11 +220,16 @@ export default function Navbar({ onOpenAddTx, onOpenSchemeModal }) {
               <button
                 onClick={syncLiveData}
                 disabled={isSyncing}
-                title="Sync Latest NAVs to IndexedDB"
-                className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 rounded-xl text-xs font-bold active-press"
+                title={lastSyncedAt ? `Last synced: ${formatSyncTime(lastSyncedAt)} — Click to sync latest NAVs` : 'Sync Latest NAVs to IndexedDB'}
+                className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-400 rounded-xl text-xs font-bold active-press"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-cyan-400' : ''}`} />
                 <span className="hidden sm:inline">Sync</span>
+                {lastSyncedAt && (
+                  <span className="hidden lg:inline text-[10px] font-mono font-normal text-slate-400 border-l border-slate-700 pl-1.5">
+                    {formatSyncTime(lastSyncedAt)}
+                  </span>
+                )}
               </button>
 
               {/* Mobile Search Toggle */}

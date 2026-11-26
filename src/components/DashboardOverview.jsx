@@ -56,10 +56,10 @@ export default function DashboardOverview() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5 sm:space-y-4">
       
       {/* Global Account & Entity Filter Bar */}
-      <div className="mobile-card-glass rounded-2xl p-2.5 sm:p-3 shadow-lg flex flex-wrap items-center justify-between gap-2.5 border border-slate-800/80">
+      <div className="mobile-card-glass rounded-xl sm:rounded-2xl p-2 sm:p-3 shadow-lg flex flex-wrap items-center justify-between gap-2 border border-slate-800/80">
         <div className="flex items-center gap-2 flex-1 min-w-[180px]">
           <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
             <Filter className="w-3.5 h-3.5" />
@@ -101,7 +101,7 @@ export default function DashboardOverview() {
       </div>
 
       {/* Hero Obsidian Net Worth Card */}
-      <div className="obsidian-hero-card rounded-2xl p-4 sm:p-5 relative shadow-xl">
+      <div className="obsidian-hero-card rounded-xl sm:rounded-2xl p-3 sm:p-5 relative shadow-xl">
         <div className="flex items-start justify-between">
           <div>
             <div className="flex items-center gap-2 mb-0.5">
@@ -110,7 +110,7 @@ export default function DashboardOverview() {
               </span>
               <span className="text-[11px] text-slate-400 font-semibold">• {activeAccountObj.name}</span>
             </div>
-            <h1 className="text-2xl sm:text-4xl font-black font-mono text-white tracking-tight mt-1">
+            <h1 className="text-xl sm:text-4xl font-black font-mono text-white tracking-tight mt-0.5 sm:mt-1">
               ₹{Math.round(heroValue).toLocaleString('en-IN')}
             </h1>
           </div>
@@ -122,7 +122,7 @@ export default function DashboardOverview() {
 
         {/* Asset Distribution Progress Segment */}
         {!isInsuranceOnly && (
-          <div className="mt-3.5 space-y-1.5">
+          <div className="mt-2 sm:mt-3.5 space-y-1 sm:space-y-1.5">
             <div className="flex items-center justify-between text-[10px] font-bold text-slate-400">
               <span>Asset Breakdown</span>
               <span>
@@ -199,18 +199,18 @@ export default function DashboardOverview() {
       )}
 
       {/* Global Net Worth Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-3">
         
         {/* Mutual Funds Valuation Card */}
         {showMF && <div
           onClick={() => setActiveTab('mf')}
-          className="mobile-card-glass hover:border-emerald-500/50 rounded-2xl p-3 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
+          className="mobile-card-glass hover:border-emerald-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
         >
           <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Mutual Funds</span>
+            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Mutual Funds</span>
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <div className="text-lg sm:text-xl font-black font-mono text-emerald-400 mt-0.5">
+          <div className="text-base sm:text-xl font-black font-mono text-emerald-400">
             ₹{Math.round(globalWealthSummary.mfValuation).toLocaleString('en-IN')}
           </div>
           <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">
@@ -221,30 +221,30 @@ export default function DashboardOverview() {
         {/* FD & RD Valuation Card */}
         {showFDRD && <div
           onClick={() => setActiveTab('fdrd')}
-          className="mobile-card-glass hover:border-cyan-500/50 rounded-2xl p-3 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
+          className="mobile-card-glass hover:border-cyan-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group"
         >
           <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">FD & RD Value</span>
+            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">FD & RD Value</span>
             <Landmark className="w-3.5 h-3.5 text-cyan-400 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <div className="text-lg sm:text-xl font-black font-mono text-cyan-300 mt-0.5">
+          <div className="text-base sm:text-xl font-black font-mono text-cyan-300">
             ₹{Math.round(globalWealthSummary.fdValuation + globalWealthSummary.rdValuation).toLocaleString('en-IN')}
           </div>
           <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">
-            Deposits + accrued interest →
+            Deposits + interest →
           </span>
         </div>}
 
         {/* Insurance Cover Card */}
         {showInsurance && <div
           onClick={() => setActiveTab('insurance')}
-          className="mobile-card-glass hover:border-teal-500/50 rounded-2xl p-3 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group col-span-2 lg:col-span-1"
+          className="mobile-card-glass hover:border-teal-500/50 rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-lg cursor-pointer active-press transition-all group col-span-2 lg:col-span-1"
         >
           <div className="flex items-center justify-between text-slate-400 mb-0.5">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-400">Insurance Cover</span>
+            <span className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-teal-400">Insurance Cover</span>
             <ShieldCheck className="w-3.5 h-3.5 text-teal-400 group-hover:translate-x-0.5 transition-transform" />
           </div>
-          <div className="text-lg sm:text-xl font-black font-mono text-teal-300 mt-0.5">
+          <div className="text-base sm:text-xl font-black font-mono text-teal-300">
             ₹{Math.round(globalWealthSummary.insuranceCover).toLocaleString('en-IN')}
           </div>
           <span className="text-[9px] text-slate-400 mt-0.5 block font-semibold">

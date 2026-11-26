@@ -3,12 +3,18 @@ import { getSchemeFromDB, saveSchemeToDB } from './db.js';
 const BASE_URL = 'https://api.mfapi.in';
 const memoryCache = new Map();
 
-// AMFI publishes NAVs once a day; a cached copy older than this is re-fetched when online
-const NAV_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+// AMFI publishes NAVs once a day (often late night / early morning); keep online cache short
+// and invalidate across calendar-day boundaries so yesterday's pre-update cache is never reused today.
+const NAV_CACHE_TTL_MS = 30 * 60 * 1000;
 
 function isFresh(updatedAt) {
-  const savedAt = updatedAt ? new Date(updatedAt).getTime() : 0;
-  return savedAt > 0 && Date.now() - savedAt < NAV_CACHE_TTL_MS;
+  if (!updatedAt) return false;
+  const savedDate = new Date(updatedAt);
+  const savedAt = savedDate.getTime();
+  if (!(savedAt > 0)) return false;
+  const now = new Date();
+  const sameDay = savedDate.toDateString() === now.toDateString();
+  return sameDay && (now.getTime() - savedAt < NAV_CACHE_TTL_MS);
 }
 
 /**
@@ -66,9 +72,9 @@ export async function getSchemeDetails(schemeCode, forceSync = false) {
     return offlineCopy;
   }
 
-  // Fetch live network data
+  // Fetch live network data (bypass browser HTTP cache since memory/IndexedDB handles caching)
   try {
-    const res = await fetch(`${BASE_URL}/mf/${code}`);
+    const res = await fetch(`${BASE_URL}/mf/${code}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     const data = await res.json();
 
