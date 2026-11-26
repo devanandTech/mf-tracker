@@ -70,7 +70,22 @@ function normalizeImportedTransactions(list) {
 export function PortfolioProvider({ children }) {
   const [isLoaded, setIsLoaded] = useState(false);
   const [accounts, setAccounts] = useState(DEFAULT_ACCOUNTS);
-  const [selectedAccountIds, setSelectedAccountIds] = useState([]);
+  const [selectedAccountIds, setSelectedAccountIds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('mf_selected_account_ids_v1');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem('mf_selected_account_ids_v1', JSON.stringify(selectedAccountIds));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [selectedAccountIds]);
   const activeAccountId = selectedAccountIds.length === 1 ? selectedAccountIds[0] : 'acc_all';
   const setActiveAccountId = (id) => {
     setSelectedAccountIds(!id || id === 'acc_all' ? [] : [id]);
