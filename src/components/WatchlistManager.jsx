@@ -29,6 +29,7 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
 
   const [query, setQuery] = useState('');
   const [showDatePopover, setShowDatePopover] = useState(false);
+  const [expandedCode, setExpandedCode] = useState(null);
   const datePopoverRef = useRef(null);
 
   useEffect(() => {
@@ -202,29 +203,23 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
               }
             }
 
-            const initials = (item.schemeName || 'MF')
-              .split(/\s+/)
-              .filter(Boolean)
-              .slice(0, 2)
-              .map(w => w[0].toUpperCase())
-              .join('');
+            const isExpanded = expandedCode === schemeCode;
 
             return (
               <div
                 key={item.schemeCode}
-                onClick={() => onOpenSchemeModal(item.schemeCode)}
-                className="px-3.5 py-3 hover:bg-white/[0.02] flex items-center justify-between gap-3 cursor-pointer transition-colors"
+                onClick={() => setExpandedCode(prev => prev === schemeCode ? null : schemeCode)}
+                className={`px-3.5 py-3 cursor-pointer transition-colors ${
+                  isExpanded ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
+                }`}
               >
-                {/* Left: Monogram + Name + Clean Returns Line */}
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-9 h-9 rounded-full bg-white/[0.07] text-[#00D09C] flex items-center justify-center text-[11px] font-extrabold flex-shrink-0">
-                    {initials}
-                  </div>
+                <div className="flex items-start justify-between gap-3">
+                  {/* Left: Fund Name + Returns Strip (No Profile Circle) */}
                   <div className="min-w-0 flex-1">
                     <h4 className="text-[13px] font-semibold text-slate-100 leading-snug truncate" title={item.schemeName}>
                       {item.schemeName}
                     </h4>
-                    <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] text-[#8B94A5] font-mono mt-0.5">
+                    <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] text-[#8B94A5] font-mono mt-1">
                       {latestDate && <span className="font-sans">{formatDate(latestDate)}</span>}
                       <span>
                         1M <strong className={return1M !== null ? (parseFloat(return1M) >= 0 ? 'text-[#00D09C]' : 'text-rose-400') : 'text-slate-500'}>
@@ -243,11 +238,9 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
                       </span>
                     </div>
                   </div>
-                </div>
 
-                {/* Right: NAV + 1D Badge + Clean Actions */}
-                <div className="flex items-center gap-2.5 flex-shrink-0">
-                  <div className="text-right font-mono leading-tight">
+                  {/* Right: NAV + 1D Badge */}
+                  <div className="text-right font-mono leading-tight flex-shrink-0">
                     {latestNAV ? (
                       <>
                         <div className="text-[13px] font-bold text-white">₹{latestNAV.toFixed(2)}</div>
@@ -267,14 +260,26 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
                       </span>
                     )}
                   </div>
+                </div>
 
-                  <div className="flex flex-col items-end gap-1 pl-2 border-l border-white/[0.07]">
+                {/* Action Row (Revealed on Click) */}
+                {isExpanded && (
+                  <div className="flex items-center gap-1.5 mt-2.5 pt-2 border-t border-white/[0.06]">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenSchemeModal(item.schemeCode);
+                      }}
+                      className="py-1.5 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 font-bold text-[11px] transition-colors active-press"
+                    >
+                      Chart
+                    </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         onOpenAddTx(item.schemeName, item.schemeCode);
                       }}
-                      className="text-[11px] font-bold text-[#00D09C] hover:underline whitespace-nowrap"
+                      className="flex-1 sm:flex-initial py-1.5 px-4 rounded-lg bg-[#00D09C]/15 hover:bg-[#00D09C]/25 text-[#00D09C] font-extrabold text-[11px] transition-colors active-press"
                     >
                       + Tx
                     </button>
@@ -284,12 +289,12 @@ export default function WatchlistManager({ onOpenAddTx, onOpenSchemeModal }) {
                         removeFromWatchlist(item.schemeCode);
                       }}
                       title="Remove from Watchlist"
-                      className="text-[#8B94A5] hover:text-rose-400 transition-colors p-0.5"
+                      className="ml-auto p-1.5 rounded-lg bg-white/[0.04] hover:bg-rose-500/15 text-[#8B94A5] hover:text-rose-400 transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </div>
+                )}
               </div>
             );
           })}

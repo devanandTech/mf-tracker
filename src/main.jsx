@@ -45,12 +45,18 @@ class GlobalErrorBoundary extends Component {
   }
 }
 
-// Register PWA Service Worker for offline support
+// Register PWA Service Worker in production only; unregister any stale dev worker
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then((reg) => console.log('[PWA] ServiceWorker registered cleanly:', reg.scope))
-      .catch((err) => console.warn('[PWA] ServiceWorker registration failed:', err));
+    if (import.meta.env.PROD) {
+      navigator.serviceWorker.register('/sw.js')
+        .then((reg) => console.log('[PWA] ServiceWorker registered cleanly:', reg.scope))
+        .catch((err) => console.warn('[PWA] ServiceWorker registration failed:', err));
+    } else {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => reg.unregister());
+      });
+    }
   });
 }
 

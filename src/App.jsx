@@ -36,13 +36,22 @@ function DashboardContent() {
   const [mfSubTab, setMfSubTab] = useState('holdings'); // 'holdings' | 'watchlist' | 'orders' | 'analytics'
   const [holdingSearch, setHoldingSearch] = useState('');
   const [holdingPnlFilter, setHoldingPnlFilter] = useState('ALL'); // 'ALL' | 'PROFIT' | 'LOSS'
-  const [holdingSortBy, setHoldingSortBy] = useState('val_desc'); // 'val_desc' | 'inv_desc' | 'ret_desc' | 'pct_desc' | 'day_desc' | 'name_asc'
+  const [holdingSortBy, setHoldingSortBy] = useState('val_desc'); // 'val_desc' | 'inv_desc' | 'ret_desc' | 'pct_desc' | 'day_desc' | 'day_inr_desc' | 'name_asc'
+  const [expandedHoldingCode, setExpandedHoldingCode] = useState(null);
+
+  const profitCount = useMemo(() => holdings.filter(h => h.totalReturnINR >= 0).length, [holdings]);
+  const lossCount = useMemo(() => holdings.filter(h => h.totalReturnINR < 0).length, [holdings]);
 
   const filteredHoldings = useMemo(() => {
     const q = holdingSearch.trim().toLowerCase();
     return holdings
       .filter(h => {
-        if (q && !(h.schemeName || '').toLowerCase().includes(q) && !(h.fundHouse || '').toLowerCase().includes(q)) {
+        if (
+          q &&
+          !(h.schemeName || '').toLowerCase().includes(q) &&
+          !(h.fundHouse || '').toLowerCase().includes(q) &&
+          !String(h.schemeCode || '').includes(q)
+        ) {
           return false;
         }
         if (holdingPnlFilter === 'PROFIT') return h.totalReturnINR >= 0;
@@ -51,17 +60,14 @@ function DashboardContent() {
       })
       .sort((a, b) => {
         switch (holdingSortBy) {
-          case 'inv_desc': return b.totalInvested - a.totalInvested;
-          case 'ret_desc': return b.totalReturnINR - a.totalReturnINR;
-          case 'pct_desc': return b.totalReturnPct - a.totalReturnPct;
-          case 'day_desc': {
-            const pa = a.prevValuation > 0 ? (a.todayGain / a.prevValuation) : 0;
-            const pb = b.prevValuation > 0 ? (b.todayGain / b.prevValuation) : 0;
-            return pb - pa;
-          }
+          case 'inv_desc': return (b.netInvested || 0) - (a.netInvested || 0);
+          case 'ret_desc': return (b.totalReturnINR || 0) - (a.totalReturnINR || 0);
+          case 'pct_desc': return (b.totalReturnPct || 0) - (a.totalReturnPct || 0);
+          case 'day_desc': return (b.dailyChangePct || 0) - (a.dailyChangePct || 0);
+          case 'day_inr_desc': return (b.dailyChangeINR || 0) - (a.dailyChangeINR || 0);
           case 'name_asc': return (a.schemeName || '').localeCompare(b.schemeName || '');
           case 'val_desc':
-          default: return b.currentValuation - a.currentValuation;
+          default: return (b.currentValuation || 0) - (a.currentValuation || 0);
         }
       });
   }, [holdings, holdingSearch, holdingPnlFilter, holdingSortBy]);
@@ -144,8 +150,43 @@ function DashboardContent() {
               })}
             </div>
 
-            {/* MF SubTab 1: Holdings */}
-            {mfSubTab === 'holdings' && (
+            {/* MF SubTab 1: Holdings (Groww Dark List & Table) */}
+            {mfSubTab === 'holdings' && (() => {
+              const renderActionButtons = (h, fullWidth = false) => (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedSchemeCode(h.schemeCode);
+                    }}
+                    className="py-1.5 px-3 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] text-slate-200 font-bold text-[11px] transition-colors active-press"
+                  >
+                    Chart
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
+                    }}
+                    className={`${fullWidth ? 'flex-1 ' : ''}py-1.5 px-3 rounded-lg bg-[#00D09C]/15 hover:bg-[#00D09C]/25 text-[#00D09C] font-extrabold text-[11px] transition-colors active-press`}
+                  >
+                    + Buy
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL');
+                    }}
+                    className={`${fullWidth ? 'flex-1 ' : ''}py-1.5 px-3 rounded-lg bg-rose-500/12 hover:bg-rose-500/20 text-rose-400 font-extrabold text-[11px] transition-colors active-press`}
+                  >
+                    Redeem
+                  </button>
+                </div>
+              );
+
+              const formatSignedINR = (val) => `${val >= 0 ? '+' : '-'}₹${Math.round(Math.abs(val || 0)).toLocaleString('en-IN')}`;
+
+              return (
               <div className="space-y-2.5 sm:space-y-5">
                 <PortfolioSummary />
 
@@ -164,22 +205,22 @@ function DashboardContent() {
                   </div>
 
                   {/* Holdings Filter & Sort Bar */}
-                  <div className="px-3 py-2 border-b border-white/[0.07] flex flex-wrap items-center gap-1.5 bg-white/[0.015]">
-                    <div className="relative flex-1 min-w-[130px]">
+                  <div className="px-3 py-2 sm:px-4 border-b border-white/[0.07] flex flex-wrap items-center gap-2 bg-white/[0.015]">
+                    <div className="relative flex-1 min-w-[150px]">
                       <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8B94A5]" />
                       <input
                         type="text"
-                        placeholder="Filter funds..."
+                        placeholder="Filter funds or code..."
                         value={holdingSearch}
                         onChange={(e) => setHoldingSearch(e.target.value)}
-                        className="w-full pl-8 pr-2.5 py-1 bg-[#0F1115] border border-white/10 rounded-lg text-[11px] text-slate-200 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
+                        className="w-full pl-8 pr-2.5 py-1.5 bg-[#0F1115] border border-white/10 rounded-lg text-[11px] text-slate-200 placeholder-[#8B94A5] focus:outline-none focus:border-[#00D09C]"
                       />
                     </div>
                     <div className="flex items-center gap-1">
                       {[
-                        { id: 'ALL', label: 'All' },
-                        { id: 'PROFIT', label: 'Profit' },
-                        { id: 'LOSS', label: 'Loss' }
+                        { id: 'ALL', label: `All (${holdings.length})` },
+                        { id: 'PROFIT', label: `Profit (${profitCount})` },
+                        { id: 'LOSS', label: `Loss (${lossCount})` }
                       ].map(f => (
                         <button
                           key={f.id}
@@ -198,150 +239,151 @@ function DashboardContent() {
                     <select
                       value={holdingSortBy}
                       onChange={(e) => setHoldingSortBy(e.target.value)}
-                      className="bg-[#0F1115] border border-white/10 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none"
+                      className="bg-[#0F1115] border border-white/10 rounded-lg px-2 py-1.5 text-[11px] text-slate-200 focus:outline-none focus:border-[#00D09C]"
                     >
-                      <option value="val_desc">Value (High)</option>
-                      <option value="inv_desc">Invested (High)</option>
-                      <option value="ret_desc">Returns ₹</option>
-                      <option value="pct_desc">Returns %</option>
-                      <option value="day_desc">1D Change %</option>
-                      <option value="name_asc">Name (A-Z)</option>
+                      <option value="val_desc">Sort: Current</option>
+                      <option value="inv_desc">Sort: Invested</option>
+                      <option value="ret_desc">Sort: Returns ₹</option>
+                      <option value="pct_desc">Sort: Returns %</option>
+                      <option value="day_desc">Sort: 1D %</option>
+                      <option value="day_inr_desc">Sort: 1D ₹</option>
+                      <option value="name_asc">Sort: Name (A-Z)</option>
                     </select>
                   </div>
 
-                  {/* MOBILE GROWW-STYLE FLAT LIST (<640px) */}
-                  <div className="divide-y divide-white/[0.07] sm:hidden">
-                    {filteredHoldings.length === 0 ? (
-                      <div className="text-center py-6 text-[#8B94A5] text-xs">
-                        {holdings.length === 0
-                          ? 'No active mutual fund holdings. Tap "Add Tx" to record transactions.'
-                          : 'No holdings match the current filter.'}
-                      </div>
-                    ) : (
-                      filteredHoldings.map((h) => {
-                        const initials = (h.schemeName || 'MF').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
-                        return (
-                        <div
-                          key={h.schemeCode}
-                          className="px-3.5 py-3 hover:bg-white/[0.02] transition-colors active-press"
-                          onClick={() => setSelectedSchemeCode(h.schemeCode)}
-                        >
-                          <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                              <div className="w-8 h-8 rounded-full bg-white/[0.07] text-[#00D09C] flex items-center justify-center text-[10px] font-extrabold flex-shrink-0">
-                                {initials}
-                              </div>
-                              <div className="min-w-0 flex-1">
-                                <h4 className="text-[13px] font-semibold text-slate-100 truncate leading-snug">
+                  {filteredHoldings.length === 0 ? (
+                    <div className="text-center py-8 text-[#8B94A5] text-xs px-4">
+                      {holdings.length === 0
+                        ? 'No active mutual fund holdings. Tap "Add Tx" to record transactions.'
+                        : 'No holdings match the current filter.'}
+                    </div>
+                  ) : (
+                    <>
+                      {/* MOBILE GROWW-STYLE FLAT LIST (<640px, No Profile Badge, Click to Reveal Actions) */}
+                      <div className="divide-y divide-white/[0.07] sm:hidden">
+                        {filteredHoldings.map((h) => {
+                          const isExpanded = expandedHoldingCode === h.schemeCode;
+                          return (
+                            <div
+                              key={h.schemeCode}
+                              onClick={() => setExpandedHoldingCode(prev => prev === h.schemeCode ? null : h.schemeCode)}
+                              className={`px-3.5 py-3 cursor-pointer transition-colors ${
+                                isExpanded ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
+                              }`}
+                            >
+                              <div className="flex items-start justify-between gap-3">
+                                <h4 className="text-[13px] font-semibold text-slate-100 truncate leading-snug min-w-0 flex-1" title={h.schemeName}>
                                   {h.schemeName}
                                 </h4>
-                                <div className="flex items-center gap-1.5 mt-0.5 text-[10px] text-[#8B94A5] font-mono">
-                                  <span>{h.netUnits.toFixed(2)}u</span>
-                                  <span>•</span>
-                                  <span>NAV ₹{h.currentNAV.toFixed(2)}</span>
+                                <div className="text-[13px] font-bold font-mono text-white flex-shrink-0">
+                                  ₹{Math.round(h.currentValuation || 0).toLocaleString('en-IN')}
                                 </div>
                               </div>
-                            </div>
-                            <div className="text-right flex-shrink-0 font-mono">
-                              <div className="text-[13px] font-bold text-white">
-                                ₹{Math.round(h.currentValuation).toLocaleString('en-IN')}
-                              </div>
-                              <div className={`text-[11px] font-semibold ${h.totalReturnINR >= 0 ? 'text-[#00D09C]' : 'text-rose-400'}`}>
-                                {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
-                                <span className="ml-1 text-[9px] opacity-85">
-                                  ({h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(1)}%)
+
+                              <div className="flex items-center justify-between gap-2 mt-1 text-[10.5px] font-mono">
+                                <span className="text-[#8B94A5] truncate">
+                                  Inv ₹{Math.round(h.netInvested || 0).toLocaleString('en-IN')} • {h.netUnits.toFixed(2)}u • ₹{h.currentNAV.toFixed(2)}
+                                </span>
+                                <span className={`font-semibold flex-shrink-0 ${h.totalReturnINR >= 0 ? 'text-[#00D09C]' : 'text-rose-400'}`}>
+                                  {formatSignedINR(h.totalReturnINR)} ({h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(1)}%)
                                 </span>
                               </div>
-                            </div>
-                          </div>
 
-                          <div className="flex items-center justify-between mt-1.5 pl-10">
-                            <span className="text-[10px] text-[#8B94A5] font-mono">Avg ₹{h.avgBuyNAV.toFixed(2)}</span>
-                            <div className="flex items-center gap-2.5">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY');
-                                }}
-                                className="text-[10px] font-bold text-[#00D09C] hover:underline"
-                              >
-                                + Buy
-                              </button>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL');
-                                }}
-                                className="text-[10px] font-bold text-rose-400 hover:underline"
-                              >
-                                Redeem
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                        );
-                      })
-                    )}
-                  </div>
-
-                  {/* DESKTOP STREAMLINED TABLE (≥640px) */}
-                  <div className="hidden sm:block overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-300">
-                      <thead className="bg-slate-900/90 text-slate-400 uppercase font-semibold text-[11px] border-b border-slate-700/80">
-                        <tr>
-                          <th className="py-3 px-4">Scheme Name</th>
-                          <th className="py-3 px-3 text-right">Units</th>
-                          <th className="py-3 px-3 text-right">Avg NAV</th>
-                          <th className="py-3 px-3 text-right">Current NAV</th>
-                          <th className="py-3 px-3 text-right">Valuation (₹)</th>
-                          <th className="py-3 px-3 text-right">Gain / Loss</th>
-                          <th className="py-3 px-4 text-center">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-700/50">
-                        {filteredHoldings.map((h) => (
-                          <tr key={h.schemeCode} className="hover:bg-slate-700/40 transition-colors">
-                            <td className="py-3 px-4 font-semibold text-slate-100 max-w-[240px] truncate">
-                              <div className="truncate font-bold text-xs">{h.schemeName}</div>
-                              <div className="text-[10px] text-slate-500 font-mono truncate">{h.fundHouse}</div>
-                            </td>
-                            <td className="py-3 px-3 text-right font-mono text-cyan-400">{h.netUnits.toFixed(3)}</td>
-                            <td className="py-3 px-3 text-right font-mono text-cyan-300 font-bold">₹{h.avgBuyNAV.toFixed(2)}</td>
-                            <td className="py-3 px-3 text-right font-mono font-bold text-white">₹{h.currentNAV.toFixed(2)}</td>
-                            <td className="py-3 px-3 text-right font-mono font-bold text-white">₹{Math.round(h.currentValuation).toLocaleString('en-IN')}</td>
-                            <td className={`py-3 px-3 text-right font-mono font-bold ${h.totalReturnINR >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                              {h.totalReturnINR >= 0 ? '+' : ''}₹{Math.round(h.totalReturnINR).toLocaleString('en-IN')}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                <button
-                                  onClick={() => setSelectedSchemeCode(h.schemeCode)}
-                                  className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-emerald-500 hover:text-slate-950 text-cyan-400 border border-slate-700 text-xs font-bold transition-all active-press"
-                                >
-                                  Chart
-                                </button>
-                                <button
-                                  onClick={() => handleOpenAddTx(h.schemeName, h.schemeCode, 'BUY')}
-                                  className="px-3 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all active-press"
-                                >
-                                  Buy
-                                </button>
-                                <button
-                                  onClick={() => handleOpenAddTx(h.schemeName, h.schemeCode, 'SELL')}
-                                  className="px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 text-xs font-bold transition-all active-press"
-                                >
-                                  Redeem
-                                </button>
+                              <div className="flex items-center justify-between gap-2 mt-0.5 text-[10px] font-mono">
+                                <span className="text-[#8B94A5] truncate">Avg ₹{h.avgBuyNAV.toFixed(2)}</span>
+                                <span className={`flex-shrink-0 ${h.dailyChangeINR >= 0 ? 'text-[#00D09C]/90' : 'text-rose-400/90'}`}>
+                                  1D {formatSignedINR(h.dailyChangeINR)} ({h.dailyChangePct >= 0 ? '+' : ''}{(h.dailyChangePct || 0).toFixed(2)}%)
+                                </span>
                               </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+
+                              {isExpanded && (
+                                <div className="mt-2.5 pt-2 border-t border-white/[0.06]">
+                                  {renderActionButtons(h, true)}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* DESKTOP GROWW-STYLE TABLE (≥640px, Click Row to Reveal Actions) */}
+                      <div className="hidden sm:block overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-300">
+                          <thead className="bg-white/[0.02] text-[#8B94A5] uppercase font-semibold text-[10.5px] border-b border-white/[0.07]">
+                            <tr>
+                              <th className="py-2.5 px-4">Scheme</th>
+                              <th className="py-2.5 px-3 text-right">Current NAV</th>
+                              <th className="py-2.5 px-3 text-right">Invested</th>
+                              <th className="py-2.5 px-3 text-right">Current</th>
+                              <th className="py-2.5 px-3 text-right">Returns</th>
+                              <th className="py-2.5 px-4 text-right">1D Change</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/[0.07]">
+                            {filteredHoldings.map((h) => {
+                              const isExpanded = expandedHoldingCode === h.schemeCode;
+                              return (
+                                <React.Fragment key={h.schemeCode}>
+                                  <tr
+                                    onClick={() => setExpandedHoldingCode(prev => prev === h.schemeCode ? null : h.schemeCode)}
+                                    className={`cursor-pointer transition-colors ${
+                                      isExpanded ? 'bg-white/[0.04]' : 'hover:bg-white/[0.02]'
+                                    }`}
+                                  >
+                                    <td className="py-3 px-4 max-w-[260px]">
+                                      <div className="truncate font-semibold text-slate-100 text-[13px]" title={h.schemeName}>
+                                        {h.schemeName}
+                                      </div>
+                                      <div className="text-[10.5px] text-[#8B94A5] font-mono truncate mt-0.5">
+                                        {h.fundHouse || 'Mutual Fund'} • {h.netUnits.toFixed(2)}u • Avg ₹{h.avgBuyNAV.toFixed(2)}
+                                      </div>
+                                    </td>
+                                    <td className="py-3 px-3 text-right font-mono font-semibold text-slate-200">
+                                      ₹{h.currentNAV.toFixed(2)}
+                                    </td>
+                                    <td className="py-3 px-3 text-right font-mono text-slate-300">
+                                      ₹{Math.round(h.netInvested || 0).toLocaleString('en-IN')}
+                                    </td>
+                                    <td className="py-3 px-3 text-right font-mono font-bold text-white">
+                                      ₹{Math.round(h.currentValuation || 0).toLocaleString('en-IN')}
+                                    </td>
+                                    <td className={`py-3 px-3 text-right font-mono ${h.totalReturnINR >= 0 ? 'text-[#00D09C]' : 'text-rose-400'}`}>
+                                      <div className="font-bold">{formatSignedINR(h.totalReturnINR)}</div>
+                                      <div className="text-[10px] opacity-90">
+                                        {h.totalReturnPct >= 0 ? '+' : ''}{h.totalReturnPct.toFixed(1)}%
+                                      </div>
+                                    </td>
+                                    <td className={`py-3 px-4 text-right font-mono ${h.dailyChangeINR >= 0 ? 'text-[#00D09C]' : 'text-rose-400'}`}>
+                                      <div className="font-semibold">{formatSignedINR(h.dailyChangeINR)}</div>
+                                      <div className="text-[10px] opacity-90">
+                                        {h.dailyChangePct >= 0 ? '+' : ''}{(h.dailyChangePct || 0).toFixed(2)}%
+                                      </div>
+                                    </td>
+                                  </tr>
+                                  {isExpanded && (
+                                    <tr className="bg-[#0F1115]/70">
+                                      <td colSpan={6} className="px-4 py-2.5">
+                                        <div className="flex items-center justify-between gap-3">
+                                          <span className="text-[11px] font-mono text-[#8B94A5]">
+                                            Scheme #{h.schemeCode} • {h.netUnits.toFixed(3)} units • Avg NAV ₹{h.avgBuyNAV.toFixed(2)}
+                                          </span>
+                                          {renderActionButtons(h, false)}
+                                        </div>
+                                      </td>
+                                    </tr>
+                                  )}
+                                </React.Fragment>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* MF SubTab 2: Watchlist */}
             {mfSubTab === 'watchlist' && (

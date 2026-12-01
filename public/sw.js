@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mf-pulse-pwa-v6';
+const CACHE_NAME = 'mf-pulse-pwa-v7';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -41,6 +41,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
+
+  // Never cache Vite dev modules or HMR endpoints
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/src/') ||
+      url.pathname.startsWith('/@') ||
+      url.pathname.startsWith('/node_modules/'))
+  ) {
+    return;
+  }
 
   // 1. External API Requests (api.mfapi.in): Network-First, fallback to Cache
   if (url.hostname.includes('api.mfapi.in')) {
