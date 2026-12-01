@@ -100,6 +100,7 @@ export function getStartDateForTimeframe(timeframe, customStartDate = null) {
     case '1D':
       date.setDate(date.getDate() - 1);
       break;
+    case '7D':
     case '1W':
       date.setDate(date.getDate() - 7);
       break;

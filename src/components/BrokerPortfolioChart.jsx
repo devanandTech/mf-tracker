@@ -20,7 +20,7 @@ export default function BrokerPortfolioChart() {
   const { transactions, holdings, exitedHoldings, schemeDetailsMap } = usePortfolio();
 
   const [selectedSchemeCode, setSelectedSchemeCode] = useState('all_schemes');
-  const [timeframe, setTimeframe] = useState('ALL'); // '1M' | '3M' | '6M' | '1Y' | 'ALL'
+  const [timeframe, setTimeframe] = useState('ALL'); // '7D' | '1M' | '3M' | '6M' | '1Y' | 'ALL'
 
   // A scheme that was fully redeemed or filtered out falls back to the whole portfolio
   const activeSchemeCode = holdings.some(h => String(h.schemeCode) === String(selectedSchemeCode))
@@ -126,7 +126,7 @@ export default function BrokerPortfolioChart() {
 
           {/* Timeframe Buttons */}
           <div className="flex items-center bg-slate-800/90 p-0.5 rounded-xl border border-slate-700/80">
-            {['1M', '3M', '6M', '1Y', 'ALL'].map(tf => (
+            {['7D', '1M', '3M', '6M', '1Y', 'ALL'].map(tf => (
               <button
                 key={tf}
                 onClick={() => setTimeframe(tf)}
